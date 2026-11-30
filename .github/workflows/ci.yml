@@ -114,23 +114,32 @@ jobs:
           node tests/a11y/axe-pages.mjs
 
   # EA-7: the committed public/build (served as-is; the host has no Node) must be what the sources build to.
+  # The build is only reproducible with the same inputs it was made from: .env.example (Vite bakes VITE_* values into
+  # the bundle), vendor/ present (Tailwind scans Jetstream's views) and no compiled views. CI builds exactly that way.
   assets:
     name: built assets match the sources
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, intl, pdo_sqlite, zip
+          coverage: none
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
       - name: Build
         run: |
+          cp .env.example .env
+          composer install --no-interaction --prefer-dist --no-progress
           npm ci --no-audit --no-fund
           npm run build
       - name: Compare with the committed build
         run: |
           if ! git diff --quiet -- public/build || [ -n "$(git ls-files --others --exclude-standard public/build)" ]; then
             git status --short public/build
-            echo "::error::public/build differs from what the sources build to. Run npm run build (after php artisan view:clear) and commit public/build."
+            echo "::error::public/build differs from what the sources build to. Rebuild with .env.example values, vendor/ installed and php artisan view:clear run first, then commit public/build."
             exit 1
           fi
           echo "== public/build matches the sources"
