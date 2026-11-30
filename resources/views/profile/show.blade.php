@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+        <h2 class="font-semibold text-xl text-[var(--ink)] leading-tight">
             {{ __('Profile') }}
         </h2>
     </x-slot>
@@ -41,11 +41,11 @@
                     <x-slot name="title">{{ __('Your data') }}</x-slot>
                     <x-slot name="description">{{ __('Download everything Dot.Files holds about you.') }}</x-slot>
                     <x-slot name="content">
-                        <p class="max-w-xl text-sm text-gray-600">
+                        <p class="max-w-xl text-sm text-[var(--ink-soft)]">
                             {{ __('One file with your account details, your companies, the documents you filed (names and details, not their content), shares made by you or to you, sharing activity that names you, your notices and your signed-in sessions. Companies keep their own documents; ask the company to delete a document, or ask privacy@infodot.co.za about anything in this file.') }}
                         </p>
                         <div class="mt-5">
-                            <a href="{{ route('profile.data-export') }}" class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 rounded-md font-semibold text-xs text-gray-700 uppercase tracking-widest shadow-sm hover:text-gray-500 focus:outline-none focus:border-blue-300 focus:shadow-outline-blue active:text-gray-800 active:bg-gray-50 transition ease-in-out duration-150" download>
+                            <a href="{{ route('profile.data-export') }}" class="inline-flex items-center px-4 py-2 bg-[var(--panel)] border border-[var(--line-strong)] rounded-md font-semibold text-sm text-[var(--ink)] hover:bg-[var(--panel-soft)] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--ink)] active:bg-[var(--panel-soft)] transition ease-in-out duration-150" download>
                                 {{ __('Download my data') }}
                             </a>
                         </div>

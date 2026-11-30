@@ -15,7 +15,7 @@
 
                 <x-slot name="form">
                     <div class="col-span-6">
-                        <div class="max-w-xl text-sm text-gray-600">
+                        <div class="max-w-xl text-sm text-[var(--ink-soft)]">
                             {{ __('Please provide the email address of the person you would like to add to this team. The email address must be associated with an existing account.') }}
                         </div>
                     </div>
@@ -33,9 +33,9 @@
                             <x-jet-label for="role" value="{{ __('Role') }}" />
                             <x-jet-input-error for="role" class="mt-2" />
 
-                            <div class="mt-1 border border-gray-200 rounded-lg cursor-pointer">
+                            <div class="mt-1 border border-[var(--line)] rounded-lg cursor-pointer">
                                 @foreach ($this->roles as $index => $role)
-                                        <div class="px-4 py-3 {{ $index > 0 ? 'border-t border-gray-200' : '' }}"
+                                        <div class="px-4 py-3 {{ $index > 0 ? 'border-t border-[var(--line)]' : '' }}"
                                                         role="button" tabindex="0"
                                                         wire:keydown.enter="$set('addTeamMemberForm.role', '{{ $role->key }}')"
                                                         wire:keydown.space.prevent="$set('addTeamMemberForm.role', '{{ $role->key }}')"
@@ -43,17 +43,17 @@
                                             <div class="{{ isset($addTeamMemberForm['role']) && $addTeamMemberForm['role'] !== $role->key ? 'opacity-50' : '' }}">
                                                 <!-- Role Name -->
                                                 <div class="flex items-center">
-                                                    <div class="text-sm text-gray-600 {{ $addTeamMemberForm['role'] == $role->key ? 'font-semibold' : '' }}">
+                                                    <div class="text-sm text-[var(--ink-soft)] {{ $addTeamMemberForm['role'] == $role->key ? 'font-semibold' : '' }}">
                                                         {{ $role->name }}
                                                     </div>
 
                                                     @if ($addTeamMemberForm['role'] == $role->key)
-                                                        <svg class="ml-2 h-5 w-5 text-green-400" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                                        <svg class="ml-2 h-5 w-5 text-[var(--moss)]" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                                                     @endif
                                                 </div>
 
                                                 <!-- Role Description -->
-                                                <div class="mt-2 text-xs text-gray-600">
+                                                <div class="mt-2 text-xs text-[var(--ink-soft)]">
                                                     {{ $role->description }}
                                                 </div>
                                             </div>
@@ -74,6 +74,21 @@
                     </x-jet-button>
                 </x-slot>
             </x-jet-form-section>
+        </div>
+    @elseif (filled($team->infodot_team_uuid) && Auth::user()->ownsTeam($team))
+        {{-- EA-5: an InfoDot company's people come from InfoDot; adding someone here would drift from it. --}}
+        <x-jet-section-border />
+
+        <div class="mt-10 sm:mt-0">
+            <x-jet-action-section>
+                <x-slot name="title">{{ __('Add a person') }}</x-slot>
+                <x-slot name="description">{{ __('People join this company through InfoDot.') }}</x-slot>
+                <x-slot name="content">
+                    <p class="max-w-xl text-sm text-[var(--ink-soft)]">
+                        {{ __('This company is managed in InfoDot. Invite people and change who belongs there; they appear here when they next sign in, with the role InfoDot gives them.') }}
+                    </p>
+                </x-slot>
+            </x-jet-action-section>
         </div>
     @endif
 
@@ -104,24 +119,24 @@
                                 <div class="flex items-center">
                                     <!-- Manage Team Member Role -->
                                     @if (Gate::check('addTeamMember', $team) && Laravel\Jetstream\Jetstream::hasRoles())
-                                        <button class="ml-2 text-sm text-gray-400 underline" wire:click="manageRole('{{ $user->id }}')">
+                                        <button class="ml-2 text-sm text-[var(--ink-faint)] underline" wire:click="manageRole('{{ $user->id }}')">
                                             {{ Laravel\Jetstream\Jetstream::findRole($user->membership->role)->name }}
                                         </button>
                                     @elseif (Laravel\Jetstream\Jetstream::hasRoles())
-                                        <div class="ml-2 text-sm text-gray-400">
+                                        <div class="ml-2 text-sm text-[var(--ink-faint)]">
                                             {{ Laravel\Jetstream\Jetstream::findRole($user->membership->role)->name }}
                                         </div>
                                     @endif
 
                                     <!-- Leave Team -->
                                     @if ($this->user->id === $user->id)
-                                        <button class="cursor-pointer ml-6 text-sm text-red-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 rounded-sm" wire:click="$toggle('confirmingLeavingTeam')">
+                                        <button class="cursor-pointer ml-6 text-sm text-[var(--danger)] focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 rounded-sm" wire:click="$toggle('confirmingLeavingTeam')">
                                             {{ __('Leave') }}
                                         </button>
 
                                     <!-- Remove Team Member -->
                                     @elseif (Gate::check('removeTeamMember', $team))
-                                        <button class="cursor-pointer ml-6 text-sm text-red-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 rounded-sm" wire:click="confirmTeamMemberRemoval('{{ $user->id }}')">
+                                        <button class="cursor-pointer ml-6 text-sm text-[var(--danger)] focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 rounded-sm" wire:click="confirmTeamMemberRemoval('{{ $user->id }}')">
                                             {{ __('Remove') }}
                                         </button>
                                     @endif
@@ -141,9 +156,9 @@
         </x-slot>
 
         <x-slot name="content">
-                <div class="mt-1 border border-gray-200 rounded-lg cursor-pointer">
+                <div class="mt-1 border border-[var(--line)] rounded-lg cursor-pointer">
                     @foreach ($this->roles as $index => $role)
-                        <div class="px-4 py-3 {{ $index > 0 ? 'border-t border-gray-200' : '' }}"
+                        <div class="px-4 py-3 {{ $index > 0 ? 'border-t border-[var(--line)]' : '' }}"
                                         role="button" tabindex="0"
                                         wire:keydown.enter="$set('currentRole', '{{ $role->key }}')"
                                         wire:keydown.space.prevent="$set('currentRole', '{{ $role->key }}')"
@@ -151,17 +166,17 @@
                             <div class="{{ $currentRole !== $role->key ? 'opacity-50' : '' }}">
                                 <!-- Role Name -->
                                 <div class="flex items-center">
-                                    <div class="text-sm text-gray-600 {{ $currentRole == $role->key ? 'font-semibold' : '' }}">
+                                    <div class="text-sm text-[var(--ink-soft)] {{ $currentRole == $role->key ? 'font-semibold' : '' }}">
                                         {{ $role->name }}
                                     </div>
 
                                     @if ($currentRole == $role->key)
-                                        <svg class="ml-2 h-5 w-5 text-green-400" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                        <svg class="ml-2 h-5 w-5 text-[var(--moss)]" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                                     @endif
                                 </div>
 
                                 <!-- Role Description -->
-                                <div class="mt-2 text-xs text-gray-600">
+                                <div class="mt-2 text-xs text-[var(--ink-soft)]">
                                     {{ $role->description }}
                                 </div>
                             </div>

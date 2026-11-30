@@ -57,7 +57,9 @@ class TeamPolicy
      */
     public function addTeamMember(User $user, Team $team)
     {
-        return $user->ownsTeam($team);
+        // EA-5: an InfoDot company's membership comes from InfoDot (sign-in and its membership webhook); adding
+        // people here would drift from it, so only a company with no InfoDot link adds members locally.
+        return $user->ownsTeam($team) && blank($team->infodot_team_uuid);
     }
 
     /**

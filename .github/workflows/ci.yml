@@ -46,3 +46,58 @@ jobs:
       # The shipped JavaScript dependencies only (build tooling is not served); high or critical fails the run.
       - name: npm audit (runtime dependencies)
         run: npm audit --omit=dev --audit-level=high
+
+  # EA-5: automated accessibility (axe-core, WCAG 2.2 A/AA) on the real pages, signed in, light and dark, phone and
+  # desktop. Serious or critical violations fail the run. A throwaway local account on a scratch SQLite database;
+  # nothing here touches production.
+  a11y:
+    name: accessibility (axe)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, intl, pdo_sqlite, zip, gd
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Prepare the app on a scratch database
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          cp .env.example .env
+          sed -i 's/^DB_CONNECTION=.*/DB_CONNECTION=sqlite/; /^DB_DATABASE=/d; s#^APP_URL=.*#APP_URL=http://127.0.0.1:8000#; s/^MAIL_MAILER=.*/MAIL_MAILER=array/' .env
+          printf 'DOTSSO_ENABLED=false\nECOSYSTEM_SSO_ONLY=false\nFILES_ENTITLEMENT_CHECK=false\n' >> .env
+          touch database/database.sqlite
+          php artisan key:generate
+          php artisan migrate --force
+          echo "A11Y_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+
+      - name: Throwaway account and company
+        run: |
+          php artisan tinker --execute '
+            $u = App\Models\User::factory()->withPersonalTeam()->create(["email" => "a11y@files.test", "name" => "Accessibility Check", "password" => bcrypt(getenv("A11Y_PASSWORD"))]);
+            $t = App\Models\Team::forceCreate(["user_id" => $u->id, "name" => "Example Company", "personal_team" => false]);
+            $u->forceFill(["current_team_id" => $t->id])->save();
+            file_put_contents(getenv("GITHUB_ENV"), "TEAM_ID=".$t->id."\n", FILE_APPEND);'
+
+      - name: Serve
+        run: |
+          php artisan serve --port=8000 > serve.log 2>&1 &
+          for i in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:8000/up && break; sleep 1; done
+
+      - name: axe scan
+        env:
+          BASE: http://127.0.0.1:8000
+          EMAIL: a11y@files.test
+          PASSWORD: ${{ env.A11Y_PASSWORD }}
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.49.1 @axe-core/playwright@4.10.1
+          npx playwright install --with-deps chromium
+          node tests/a11y/axe-pages.mjs
+

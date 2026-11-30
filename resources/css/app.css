@@ -1967,3 +1967,109 @@ body {
         padding-inline: 8px;
     }
 }
+
+/*
+ * EA-5: the legal pages (privacy, terms, cookies) set as a readable document on the ledger: one panel, a measured line,
+ * headings that lead their sections, real paragraph and list rhythm. Markdown arrives as plain HTML (no typography
+ * plugin), so the rhythm is set here.
+ */
+.fx-legal {
+    padding: 28px 24px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-panel);
+    background: var(--panel);
+    color: var(--ink-soft);
+    font-size: 15px;
+    line-height: 1.65;
+}
+
+@media (min-width: 640px) {
+    .fx-legal {
+        padding: 40px 48px;
+    }
+}
+
+.fx-legal > * + * {
+    margin-top: 0.9em;
+}
+
+.fx-legal h1,
+.fx-legal h2,
+.fx-legal h3 {
+    color: var(--ink);
+    line-height: 1.25;
+    text-wrap: balance;
+}
+
+.fx-legal h1 {
+    font-size: 26px;
+}
+
+.fx-legal h2 {
+    margin-top: 2em;
+    font-size: 19px;
+}
+
+.fx-legal h3 {
+    margin-top: 1.6em;
+    font-size: 16px;
+}
+
+.fx-legal p,
+.fx-legal li {
+    max-width: 68ch;
+}
+
+.fx-legal ul,
+.fx-legal ol {
+    padding-left: 1.25em;
+}
+
+.fx-legal ul {
+    list-style: disc;
+}
+
+.fx-legal ol {
+    list-style: decimal;
+}
+
+.fx-legal li + li {
+    margin-top: 0.4em;
+}
+
+.fx-legal strong {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.fx-legal a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.fx-legal > p:first-child > em:only-child {
+    color: var(--ink-faint);
+    font-size: 13px;
+    font-style: normal;
+}
+
+.fx-legal table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.fx-legal th,
+.fx-legal td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+}
+
+.fx-legal th {
+    color: var(--ink);
+    font-weight: 600;
+}
+
