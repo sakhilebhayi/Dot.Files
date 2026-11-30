@@ -14,9 +14,9 @@
         "laravel/jetstream": "^5.0",
         "laravel/reverb": "^1.10",
         "laravel/sanctum": "^4.0",
-        "laravel/scout": "^10.0",
-        "laravel/tinker": "^2.9",
-        "livewire/livewire": "^3.5.2",
+        "laravel/scout": "^11.11",
+        "laravel/tinker": "^3.2",
+        "livewire/livewire": "^4.4.10",
         "staudenmeir/laravel-adjacency-list": "^1.0",
         "symfony/filesystem": "^7.0",
         "teamtnt/laravel-scout-tntsearch-driver": "^16.2"
