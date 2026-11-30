@@ -37,6 +37,8 @@ class EnsureCompanyHoldsPlatform
         'cookies', 'terms.show', 'policy.show', 'csp-report', 'sanctum.csrf-cookie',
         'current-team.update',
         'shared', 'shared.*',
+        // EA-4: a person's own data is theirs, whatever their company holds.
+        'profile.data-export',
     ];
 
     /** Paths with no route name: the public landing page, the health check, the legacy handoff link. */

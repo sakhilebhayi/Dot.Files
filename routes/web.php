@@ -6,6 +6,7 @@ use App\Http\Controllers\DeletionModerationController;
 use App\Http\Controllers\FileController;
 use App\Http\Controllers\FileFlagController;
 use App\Http\Controllers\FileOpenController;
+use App\Http\Controllers\PersonalDataExportController;
 use App\Http\Controllers\ShareApprovalController;
 use App\Http\Controllers\SharedFileController;
 use App\Http\Controllers\TrashController;
@@ -116,6 +117,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/approvals/flags/{flag}/review', [FileFlagController::class, 'review'])->name('approvals.flags.review');
     Route::post('/approvals/flags/{flag}/dismiss', [FileFlagController::class, 'dismiss'])->name('approvals.flags.dismiss');
 });
+
+// EA-4 (POPIA s23): the signed-in person downloads everything Dot.Files holds about them.
+Route::middleware(['auth', 'throttle:6,1'])->get('/user/data-export', PersonalDataExportController::class)->name('profile.data-export');
 
 Route::middleware(['auth', 'verified', 'operator'])->prefix('operator')->name('operator.')->group(function () {
     Route::get('/deletion-requests', [DeletionModerationController::class, 'index'])->name('deletion-requests.index');

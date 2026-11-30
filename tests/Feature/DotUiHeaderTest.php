@@ -372,6 +372,8 @@ class DotUiHeaderTest extends TestCase
             'cookies', 'terms.show', 'policy.show', 'csp-report', 'sanctum.csrf-cookie',
             'current-team.update',
             'shared', 'shared.*',
+            // EA-4: a person's own data export is theirs, whatever their company holds.
+            'profile.data-export',
         ], $class->getReflectionConstant('EXEMPT')->getValue());
 
         $this->assertSame(['/', 'up', 'auth/ecosystem', 'livewire/livewire.js', 'livewire/livewire.min.js.map'], $class->getReflectionConstant('EXEMPT_PATHS')->getValue());
