@@ -1,5 +1,8 @@
 includes:
     - vendor/larastan/larastan/extension.neon
+    # EA-7: the errors that existed when PHPStan joined CI, recorded so the gate starts green. New code may not add
+    # to it; fixing an entry and regenerating (--generate-baseline) shrinks it.
+    - phpstan-baseline.neon
 
 parameters:
     level: 5
