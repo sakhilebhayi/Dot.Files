@@ -28,7 +28,7 @@ class SettingsExperienceTest extends TestCase
 
         foreach ($views as $view) {
             $html = (string) file_get_contents($view);
-            $this->assertDoesNotMatchRegularExpression('/\b(text-gray-(5|6|7|8|9)00|bg-white|bg-gray-(50|100)|border-gray-(200|300))\b/', $html, basename($view).' uses a light-only colour');
+            $this->assertDoesNotMatchRegularExpression('/\b(text-gray-(5|6|7|8|9)00|bg-white|bg-gray-(50|100)|border-gray-(200|300)|text-green-(400|500)|text-red-500|text-amber-600)\b/', $html, basename($view).' uses a light-only colour');
             $this->assertStringNotContainsString('--gold', $html, basename($view).' uses a token from an earlier theme');
             $this->assertStringNotContainsString('uppercase tracking-widest', $html, basename($view).' sets tracked capitals');
         }
