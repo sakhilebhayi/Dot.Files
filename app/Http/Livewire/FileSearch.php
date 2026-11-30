@@ -5,6 +5,7 @@ namespace App\Http\Livewire;
 use App\Models\File;
 use App\Models\FileShare;
 use App\Models\Obj;
+use Illuminate\Support\Collection;
 use Livewire\Component;
 
 /**
@@ -13,6 +14,14 @@ use Livewire\Component;
  * keys, reference jumping); everything it answers with is this company's own — the team scope
  * carries every query, a trashed record never surfaces, and shared-with-me matches are the
  * live shares made out to this person's verified email. Nothing of any other business leaves.
+ */
+/**
+ * Livewire computed properties, declared so static analysis sees them (EA-7).
+ *
+ * @property-read File|null $reference
+ * @property-read Collection<int, array<string, mixed>> $items
+ * @property-read Collection<int, array<string, mixed>> $shared
+ * @property-read Collection<int, array<string, mixed>> $recent
  */
 class FileSearch extends Component
 {

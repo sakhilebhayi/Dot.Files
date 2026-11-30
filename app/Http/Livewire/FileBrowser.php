@@ -14,12 +14,29 @@ use App\Models\Team;
 use App\Models\User;
 use App\Services\FileShareService;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
+/**
+ * Livewire computed properties (the getXProperty methods below), declared so static analysis sees them (EA-7).
+ *
+ * @property-read Team|null $currentTeam
+ * @property-read array<string, int> $stats
+ * @property-read bool $isFirstRun
+ * @property-read int $pendingShares
+ * @property-read Collection<int, Obj> $results
+ * @property-read Collection<int, Obj> $visibleResults
+ * @property-read Collection<int, File> $pins
+ * @property-read array<string, mixed>|null $focused
+ * @property-read array<int, array<string, mixed>> $outsideMap
+ * @property-read int $trashedCount
+ * @property-read int $openFlagCount
+ * @property-read int $myPendingCount
+ */
 class FileBrowser extends Component
 {
     use WithFileUploads;

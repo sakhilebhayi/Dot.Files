@@ -32,8 +32,20 @@ jobs:
           cp .env.example .env
           php artisan key:generate
 
-      - name: Pint (changed files must be clean)
-        run: vendor/bin/pint --test --dirty || vendor/bin/pint --test
+      # EA-7: the whole tree must be clean. The old "--dirty || --test" checked nothing on a fresh checkout.
+      - name: Pint
+        run: vendor/bin/pint --test
+
+      # EA-7: level 5 against a recorded baseline (phpstan-baseline.neon): new code may not add errors.
+      - name: PHPStan
+        run: php -d memory_limit=-1 vendor/bin/phpstan analyse --no-progress
+
+      # EA-7: every migration runs, in order, on a real SQLite file like production's (the suite uses memory).
+      - name: Migrations on a file database
+        run: |
+          touch database/ci.sqlite
+          DB_CONNECTION=sqlite DB_DATABASE="$PWD/database/ci.sqlite" php artisan migrate --force --no-interaction
+          DB_CONNECTION=sqlite DB_DATABASE="$PWD/database/ci.sqlite" php artisan migrate:status --no-interaction | tail -3
 
       - name: Run the suite
         run: php artisan test --compact
@@ -100,4 +112,54 @@ jobs:
           npm install --no-save --no-audit --no-fund playwright@1.49.1 @axe-core/playwright@4.10.1
           npx playwright install --with-deps chromium
           node tests/a11y/axe-pages.mjs
+
+  # EA-7: the committed public/build (served as-is; the host has no Node) must be what the sources build to.
+  # The build is only reproducible with the same inputs it was made from: .env.example (Vite bakes VITE_* values into
+  # the bundle), vendor/ present (Tailwind scans Jetstream's views) and no compiled views. CI builds exactly that way.
+  assets:
+    name: built assets match the sources
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, intl, pdo_sqlite, zip
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Build
+        run: |
+          cp .env.example .env
+          composer install --no-interaction --prefer-dist --no-progress
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Compare with the committed build
+        run: |
+          if ! git diff --quiet -- public/build || [ -n "$(git ls-files --others --exclude-standard public/build)" ]; then
+            git status --short public/build
+            echo "::error::public/build differs from what the sources build to. Rebuild with .env.example values, vendor/ installed and php artisan view:clear run first, then commit public/build."
+            exit 1
+          fi
+          echo "== public/build matches the sources"
+
+  # EA-7: the suite also runs on the next PHP minor, so a host upgrade is not the first test of it.
+  tests-next-php:
+    name: tests (PHP 8.5)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: mbstring, intl, pdo_sqlite, zip
+          coverage: none
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress --ignore-platform-req=php
+      - name: Run the suite
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          php -d memory_limit=-1 vendor/bin/phpunit
 

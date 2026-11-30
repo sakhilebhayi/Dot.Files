@@ -1,0 +1,120 @@
+name: Roll back production
+
+# EA-7: put files.infodot.co.za back on an earlier release. Manual only, typed confirmation, the same concurrency group
+# as deploy.yml (never overlaps a deploy). The release to return to is printed by every deploy ("== rollback: run
+# rollback.yml with sha=…") and listed by server-logs.yml from storage/app/deploy-history.log.
+#
+# Code only, on purpose: the database is NOT restored, because that would lose everything written since the deploy.
+# Migrations in this app are additive, so the earlier code runs on the newer schema. If a database restore is ever
+# needed, the pre-deploy copy named in the deploy log sits in storage/backups (mode 600) and is restored by hand, with
+# the site in maintenance mode, after deciding what may be lost.
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: 'The commit to return to (full or short sha, from the deploy log)'
+        required: true
+      confirm:
+        description: 'Type "rollback" to confirm'
+        required: true
+
+concurrency:
+  group: files-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    name: Roll back files.infodot.co.za
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check the inputs
+        env:
+          SHA: ${{ inputs.sha }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          [ "$CONFIRM" = rollback ] || { echo '::error::Confirmation was not "rollback"; nothing was changed.'; exit 1; }
+          printf '%s' "$SHA" | grep -Eq '^[0-9a-f]{7,40}$' || { echo "::error::sha must be 7 to 40 hex characters"; exit 1; }
+
+      - name: Set up SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "${{ secrets.DEPLOY_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+
+      - name: Roll back
+        env:
+          SHA: ${{ inputs.sha }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes \
+              "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+              DEPLOY_PATH="${{ secrets.DEPLOY_PATH }}" SHA="$SHA" \
+              'bash -s' <<'ROLLBACK'
+          set -euo pipefail
+          cd "$DEPLOY_PATH"
+          PHP=php
+          DOCROOT="$(dirname "$DEPLOY_PATH")"
+          git fetch origin main
+          TARGET="$(git rev-parse --verify "$SHA^{commit}")" || { echo "::error::commit $SHA is not known on the host"; exit 1; }
+          git merge-base --is-ancestor "$TARGET" origin/main || { echo "::error::$SHA is not a commit of main"; exit 1; }
+          PREV="$(git rev-parse HEAD)"
+          echo "== rolling back ${PREV:0:7} -> ${TARGET:0:7}"
+
+          $PHP artisan down --retry=30 || true
+          git reset --hard "$TARGET"
+          # The tracked root .htaccess and the app-folder guard: the same block as deploy.yml, copied verbatim.
+          # ---- application folder guard (tolerant: it cannot fail the deploy)
+          # $DEPLOY_PATH sits inside the docroot (~/<host>/<key>), so without a deny file the web
+          # server may hand out its database, logs and vendor/ (found 2026-10-20 on four sister
+          # platforms). Same rules as app-folder-guard.yml "apply". This repo TRACKS a root .htaccess,
+          # so `git reset --hard` above rewrites it on every deploy: the guard is therefore written
+          # AFTER the reset (code in place), not before `artisan down`. The block is wrapped in
+          # set +e with `||` fallbacks and has no command that can hang, so it cannot fail the run
+          # or leave the site down; `artisan up` still follows below.
+          set +e
+          GUARD_HT="$DEPLOY_PATH/.htaccess"
+          GUARD_PARENT="$(cd "$(dirname "$DEPLOY_PATH")" 2>/dev/null && pwd -P)" || GUARD_PARENT=""
+          # Once the subdomain's document root is <app>/public (the docroot move, InfoDot docs S-2e) the app
+          # folder is not served at all, and a deny file in it would block the whole site: do not write one.
+          # The host's own answer decides; a marker file is the fallback if the lookup fails.
+          APP_REAL="$(cd "$DEPLOY_PATH" 2>/dev/null && pwd -P)" || APP_REAL=""
+          CURRENT_DOCROOT="$(uapi --output=json DomainInfo single_domain_data domain=files.infodot.co.za 2>/dev/null | sed -n 's/.*"documentroot" *: *"\([^"]*\)".*/\1/p' | head -1)"
+          if [ -n "$APP_REAL" ] && { [ "$CURRENT_DOCROOT" = "$APP_REAL/public" ] || [ -f "$DEPLOY_PATH/.docroot-is-public" ]; }; then
+            echo "== app-folder guard: skipped (the document root is $APP_REAL/public; the app folder is not served)"
+            # This repo TRACKS a root .htaccess written for a document root at the project root (it rewrites every
+            # request into public/). With the document root already public/, that file in the PARENT folder still
+            # runs, rewrites to public/public/... and every URL answers 404 (seen on the first Agents move,
+            # 2026-10-26). `git reset --hard` restores it on every deploy, so move it aside each time.
+            if [ -f "$GUARD_HT" ]; then
+              if mv -f "$GUARD_HT" "$GUARD_HT.docroot-is-public-disabled"; then echo "== app-folder .htaccess: moved aside (the document root is public/)"; else echo "::warning::could not move $GUARD_HT aside (deploy continues)"; fi
+            fi
+          elif [ -z "$GUARD_PARENT" ] || [ "$GUARD_PARENT" = "$(cd "${HOME:-/nonexistent}" 2>/dev/null && pwd -P)" ]; then
+            echo "== app-folder guard: skipped (the app folder is not inside a docroot; a deny file there would block the whole site)"
+          elif [ -f "$GUARD_HT" ] && grep -q 'Require all denied' "$GUARD_HT"; then
+            echo "== app-folder guard: already present"
+          elif [ -f "$GUARD_HT" ]; then
+            cp "$GUARD_HT" "$GUARD_HT.before-guard" && printf '\n# Dot: the application folder is never served.\nRequire all denied\n' >> "$GUARD_HT" && echo "== app-folder guard: appended (original kept as .htaccess.before-guard)" || echo "::warning::app-folder guard: could not append to the app folder .htaccess; continuing"
+          else
+            printf '# Dot: the application folder is never served.\nRequire all denied\n' > "$GUARD_HT" && echo "== app-folder guard: written (new file)" || echo "::warning::app-folder guard: could not write the app folder .htaccess; continuing"
+          fi
+          set -e
+          if [ -f .env ]; then sed -i 's/^APP_DEBUG=.*/APP_DEBUG=false/' .env; fi
+          composer install --no-interaction --optimize-autoloader --no-dev
+          $PHP artisan optimize:clear
+          $PHP artisan config:cache
+          $PHP artisan route:cache
+          $PHP artisan view:cache
+          $PHP artisan event:cache
+          $PHP artisan up
+          mkdir -p storage/app && printf '%s %s -> %s (rollback)\n' "$(date -u +%FT%TZ)" "$PREV" "$TARGET" >> storage/app/deploy-history.log
+          echo "== rolled back to ${TARGET:0:7}; the database was not changed"
+          ROLLBACK
+
+      - name: Health check
+        run: |
+          sleep 3
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 https://files.infodot.co.za/up)
+          echo "GET /up -> $code"
+          [ "$code" = 200 ] || { echo "::error::/up is not 200 after the rollback; inspect with server-logs.yml"; exit 1; }

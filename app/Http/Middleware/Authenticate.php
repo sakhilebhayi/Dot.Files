@@ -15,8 +15,7 @@ class Authenticate extends Middleware
      */
     protected function redirectTo($request)
     {
-        if (! $request->expectsJson()) {
-            return route('login');
-        }
+        // A JSON request gets a 401, not a redirect (EA-7: the missing return PHPStan found).
+        return $request->expectsJson() ? null : route('login');
     }
 }

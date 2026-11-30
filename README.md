@@ -79,14 +79,20 @@ Production is `https://files.infodot.co.za`, one Laravel checkout on the shared 
 | Workflow | When | What it does |
 |---|---|---|
 | `adopt.yml` (`confirm=adopt`, optional `migrate=migrate`) | once | Tars the live tree as a rollback copy, turns it into a checkout of `main` without deleting anything untracked (`.env`, `storage/`, `database/`, the Scout index), rebuilds dependencies and caches on the host, lists pending migrations (runs them only with `migrate=migrate`), checks `/up`. |
-| `deploy.yml` (`confirm=deploy`) | every release | Maintenance mode, `git reset --hard origin/main`, `composer install`, migrate, rebuild caches, `/up` health gate. Reports the mailer and sender in force. Never touches the shared crontab: under the owner's cron order (`config/dot_cron.php`, `php artisan dot:cron-status`) only email work may run from cron, and Dot.Files needs none; the 30-day trash purge runs from the app's own traffic, at most hourly (`App\Services\TrashPurge`). |
-| `server-logs.yml` | when diagnosing | Read-only tail of the newest Laravel log. Fixed command; never a remote shell. |
+| `deploy.yml` (`confirm=deploy`) | every release | Refuses unless CI passed for the exact commit (waits for a fresh merge's run). Then maintenance mode, a SQLite snapshot in `storage/backups/pre-deploy-*.sqlite` (newest 5, mode 600; no snapshot, no deploy), `git reset --hard <that commit>`, the release history in `storage/app/deploy-history.log`, `composer install`, migrate, rebuild caches, `/up` health gate. Prints the exact rollback command. Reports the mailer and sender in force. Never touches the shared crontab: under the owner's cron order (`config/dot_cron.php`, `php artisan dot:cron-status`) only email work may run from cron, and Dot.Files needs none; the 30-day trash purge runs from the app's own traffic, at most hourly (`App\Services\TrashPurge`). |
+| `rollback.yml` (`sha=…`, `confirm=rollback`) | when a release misbehaves | Returns the code to an earlier commit of `main` (the deploy log names it), with the same guards and cache rebuild as a deploy, then checks `/up`. The database is not touched; the pre-deploy snapshot is there for a deliberate manual restore. |
+| `mail-config.yml` (`mode=status\|copy\|test`) | mail settings | Shows which `MAIL_*` names are set; copies InfoDot's mail settings on the host; sends one test to the `MAIL_TEST_TO` secret. Never prints a value. |
+| `server-logs.yml` | when diagnosing | Read-only tail of the newest Laravel log (daily files, kept 30 days), plus the pre-deploy snapshots and release history. Fixed commands; never a remote shell. |
+
+Before a deploy, back the database up from the InfoDot repository: `gh workflow run backups.yml -f mode=run -f keys=files`, then `-f mode=verify`.
+
+CI (`ci.yml`) gates every pull request: the suite on PHP 8.4 and 8.5, Pint across the tree, PHPStan level 5 against `phpstan-baseline.neon`, every migration on a SQLite file, `composer audit` and `npm audit`, the committed `public/build` matching a fresh build, and an axe accessibility scan of the signed-in pages in light and dark. Response times are measured on purpose with `tests/Performance` (see `docs/programme/EA_ENTERPRISE_AUDIT.md`). Vulnerability reports: see `SECURITY.md`.
 
 Repository secrets (set once by the owner): `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `DEPLOY_PATH` (the checkout directory under the docroot, e.g. `~/files.infodot.co.za/dotfiles`).
 
-Rollback: redeploy a reverted `main`, or untar the `~/dot-files-adopt-<stamp>.tgz` copy that `adopt.yml` printed. A red deploy leaves the site in maintenance mode on purpose: inspect with `server-logs.yml`, then re-run.
+Rollback: run `rollback.yml` with the commit the deploy log printed. A red deploy leaves the site in maintenance mode on purpose: inspect with `server-logs.yml`, then re-run or roll back.
 
-`storage/objects.index` is the TNTSearch (Scout) index. It is generated on the host and no longer tracked; if search comes up empty after adoption, run `php artisan scout:import "App\Models\Obj"` there once.
+Search reads each company's own records from `objects.search_text` (EA-2); the old shared TNTSearch index (`storage/objects.index`) is no longer read or written and can be deleted on the host.
 
 ## Part of the Dot Ecosystem
 

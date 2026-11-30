@@ -35,23 +35,25 @@ return [
     */
 
     'channels' => [
+        // EA-7: one file per day, kept LOG_DAILY_DAYS days (30 by default), so the log never grows without bound and
+        // what it holds ages out. LOG_LEVEL defaults to info: warnings, errors and the CSP violation reports, not debug.
         'stack' => [
             'driver' => 'stack',
-            'channels' => ['single'],
+            'channels' => ['daily'],
             'ignore_exceptions' => false,
         ],
 
         'single' => [
             'driver' => 'single',
             'path' => storage_path('logs/laravel.log'),
-            'level' => env('LOG_LEVEL', 'debug'),
+            'level' => env('LOG_LEVEL', 'info'),
         ],
 
         'daily' => [
             'driver' => 'daily',
             'path' => storage_path('logs/laravel.log'),
-            'level' => env('LOG_LEVEL', 'debug'),
-            'days' => 14,
+            'level' => env('LOG_LEVEL', 'info'),
+            'days' => (int) env('LOG_DAILY_DAYS', 30),
         ],
 
         'slack' => [

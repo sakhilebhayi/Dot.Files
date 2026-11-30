@@ -37,18 +37,18 @@ jobs:
           tail -120 "$latest"
           LOGS
 
-      # Read-only: prove the nightly dopemine:backup-database ran (newest
-      # copies, sizes, dates). Fixed command, same rule as the step above.
-      - name: Backup evidence
+      # Read-only (EA-7): the pre-deploy database snapshots and the release history deploy.yml keeps for rollback.
+      # Names, sizes and dates only. Nightly backups are taken account-wide by InfoDot's backups.yml (key "files").
+      - name: Rollback evidence
         run: |
           ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes \
               "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
               DEPLOY_PATH="${{ secrets.DEPLOY_PATH }}" \
-              'bash -s' <<'BACKUPS'
+              'bash -s' <<'ROLLBACK'
           set -euo pipefail
           cd "$DEPLOY_PATH"
-          echo "== storage/backups (newest first)"
-          ls -lt storage/backups/dopemine-*.sqlite 2>/dev/null | head -5 || echo "no backups yet"
-          echo "== scheduler log lines about dopemine:backup-database (newest 5)"
-          grep -h "backup-database" storage/logs/*.log 2>/dev/null | tail -5 || true
-          BACKUPS
+          echo "== pre-deploy database snapshots (newest first)"
+          ls -lt storage/backups/pre-deploy-*.sqlite 2>/dev/null | head -5 | awk '{print $5, $6, $7, $8, $9}' || echo "none yet"
+          echo "== release history (newest last)"
+          tail -5 storage/app/deploy-history.log 2>/dev/null || echo "none yet"
+          ROLLBACK

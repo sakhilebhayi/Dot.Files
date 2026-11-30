@@ -17,11 +17,15 @@ concurrency:
   group: files-production-deploy
   cancel-in-progress: false
 
+permissions:
+  contents: read
+  actions: read
+
 jobs:
   deploy:
     name: Deploy main to files.infodot.co.za
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
 
     steps:
       - name: Refuse unconfirmed runs
@@ -29,6 +33,25 @@ jobs:
         run: |
           echo '::error::Confirmation input was not "deploy" -- aborting.'
           exit 1
+
+      # EA-7: only a commit whose CI passed is deployed, and exactly that commit (never whatever main has become by the
+      # time the host fetches). A merge that was just made waits here for its own CI run, up to 20 minutes.
+      - name: Require green CI for this exact commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+          REF: ${{ github.ref }}
+        run: |
+          [ "$REF" = "refs/heads/main" ] || { echo "::error::Deploys run from main only (this run is on $REF)."; exit 1; }
+          for i in $(seq 1 80); do
+            STATE="$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$SHA" --json status,conclusion -q '[.[] | select(.status == "completed")][0].conclusion // "pending"')"
+            case "$STATE" in
+              success) echo "== CI passed for ${SHA:0:7}"; exit 0 ;;
+              pending) sleep 15 ;;
+              *) echo "::error::CI for ${SHA:0:7} ended '$STATE'; nothing was deployed."; exit 1 ;;
+            esac
+          done
+          echo "::error::CI for ${SHA:0:7} did not finish within 20 minutes; nothing was deployed."; exit 1
 
       - name: Set up SSH
         run: |
@@ -41,7 +64,7 @@ jobs:
         run: |
           ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes \
               "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
-              DEPLOY_PATH="${{ secrets.DEPLOY_PATH }}" \
+              DEPLOY_PATH="${{ secrets.DEPLOY_PATH }}" SHA="${{ github.sha }}" \
               'bash -s' <<'DEPLOY'
           set -euo pipefail
           cd "$DEPLOY_PATH"
@@ -52,14 +75,39 @@ jobs:
             echo "::error::$DEPLOY_PATH is not a git checkout yet -- run adopt.yml first."; exit 1
           fi
 
-          echo "== Current release: $(git rev-parse --short HEAD)"
+          PREV="$(git rev-parse HEAD)"
+          echo "== Current release: ${PREV:0:7}; deploying ${SHA:0:7}"
 
           git fetch origin main
+          git cat-file -e "$SHA^{commit}" || { echo "::error::commit ${SHA:0:7} is not on the host after fetching main"; exit 1; }
 
           # Maintenance mode only for the risky window (migrations).
           $PHP artisan down --retry=30 || true
 
-          git reset --hard origin/main
+          # EA-7: a copy of the SQLite database before anything changes, taken with SQLite's own online backup (consistent
+          # even mid-write), private to the account, the newest 5 kept. If it cannot be taken, nothing is deployed.
+          mkdir -p storage/backups && chmod 700 storage/backups
+          SNAP="storage/backups/pre-deploy-$(date -u +%Y%m%d-%H%M%S)-${SHA:0:7}.sqlite"
+          if ! $PHP -r '
+              $env = (string) @file_get_contents(".env");
+              $get = fn ($k) => preg_match("/^".$k."=(.*)$/m", $env, $m) ? trim($m[1], " \"\x27\r") : "";
+              if (($c = $get("DB_CONNECTION")) !== "" && $c !== "sqlite") { fwrite(STDERR, "not sqlite\n"); exit(2); }
+              $src = $get("DB_DATABASE");
+              if ($src === "" || $src === ":memory:") { $src = "database/database.sqlite"; }
+              if (! is_file($src)) { fwrite(STDERR, "database file not found\n"); exit(3); }
+              $db = new SQLite3($src, SQLITE3_OPEN_READONLY);
+              exit($db->backup(new SQLite3($argv[1])) ? 0 : 4);
+            ' "$SNAP"; then
+            echo "::error::the pre-deploy database snapshot failed; nothing was deployed."
+            rm -f "$SNAP"; $PHP artisan up || true; exit 1
+          fi
+          chmod 600 "$SNAP"
+          ls -1t storage/backups/pre-deploy-*.sqlite | tail -n +6 | xargs -r rm -f
+          echo "== database snapshot: $(basename "$SNAP") ($(wc -c < "$SNAP" | tr -d ' ') bytes)"
+
+          git reset --hard "$SHA"
+          mkdir -p storage/app && printf '%s %s -> %s\n' "$(date -u +%FT%TZ)" "$PREV" "$SHA" >> storage/app/deploy-history.log
+          echo "== rollback: run rollback.yml with sha=${PREV:0:7} (database copy: $(basename "$SNAP"))"
 
           # ---- application folder guard (tolerant: it cannot fail the deploy)
           # $DEPLOY_PATH sits inside the docroot (~/<host>/<key>), so without a deny file the web
@@ -212,17 +260,33 @@ jobs:
           [ -n "$KEY" ] && [ "$KEY" != "/" ] || { echo "::error::cannot work out the app folder name; the probe did not run"; exit 1; }
           EXPOSED=0
           UNREACHED=0
+          CHALLENGED=0
+          BODY="$(mktemp)"
           for P in .env .env.bak-secrets artisan composer.json composer.lock database/database.sqlite storage/logs/laravel.log vendor/autoload.php phpunit.xml storage/app/files/ storage/objects.index; do
-            CODE=$(curl -s -o /dev/null -m 15 -w '%{http_code}' "$SITE_URL/$KEY/$P" || true)
+            CODE=$(curl -s -o "$BODY" -m 15 -w '%{http_code}' "$SITE_URL/$KEY/$P" || true)
+            if [ "$CODE" = 200 ]; then
+              # EA-7: none of these paths is a web page. A 200 that is an HTML page (and not a directory listing) is the
+              # host's bot-protection challenge, which GitHub's runners receive for every URL: unverified, not exposed.
+              # The real file (or an "Index of" listing) is still a failure. Only the verdict is printed, never the body.
+              if grep -qiE 'Index of /|Directory listing for|<title>Index of' "$BODY"; then
+                echo "::error::EXPOSED /$KEY/$P answered 200 with a directory listing"; EXPOSED=1
+              elif head -c 512 "$BODY" | tr -d '[:space:]' | grep -qiE '^(<!doctypehtml|<html)'; then
+                echo "200 /$KEY/$P (an HTML page, not the file: the bot-protection challenge)"; CHALLENGED=$((CHALLENGED + 1))
+              else
+                echo "::error::EXPOSED /$KEY/$P answered 200"; EXPOSED=1
+              fi
+              continue
+            fi
             case "$CODE" in
-              200) echo "::error::EXPOSED /$KEY/$P answered 200"; EXPOSED=1 ;;
               000) echo "000 /$KEY/$P (no answer)"; UNREACHED=$((UNREACHED + 1)) ;;
               *) echo "$CODE /$KEY/$P" ;;
             esac
           done
+          rm -f "$BODY"
           [ "$UNREACHED" -eq 0 ] || echo "::warning::$UNREACHED probe request(s) got no answer; those paths are unverified."
+          [ "$CHALLENGED" -eq 0 ] || echo "::warning::$CHALLENGED path(s) got the host's bot-protection page instead of an answer; check them from a normal client (they should answer 403 or 404)."
           if [ "$EXPOSED" -ne 0 ]; then
             echo "::error::The application folder is readable over HTTP (database, logs or vendor/ may be downloadable). Run the App Folder Guard workflow in InfoDot (mode apply) or add the deny file by hand, then re-run."
             exit 1
           fi
-          echo "== App-folder probe: no sensitive path answered 200 ($((11 - UNREACHED)) of 11 paths verified)."
+          echo "== App-folder probe: no sensitive file was served ($((11 - UNREACHED - CHALLENGED)) of 11 paths answered directly; $CHALLENGED behind the bot-protection page)."
