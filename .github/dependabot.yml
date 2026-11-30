@@ -7,8 +7,11 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
+      # Minor and patch releases only travel together. A major version (Livewire 3 -> 4, Tinker 2 -> 3) arrives as its
+      # own pull request, because it is a migration to plan and test on its own, not a routine bump.
       laravel-and-symfony:
         patterns: ["laravel/*", "symfony/*", "livewire/*"]
+        update-types: ["minor", "patch"]
   - package-ecosystem: npm
     directory: /
     schedule:
