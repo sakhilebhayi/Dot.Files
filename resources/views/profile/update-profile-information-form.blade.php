@@ -64,7 +64,7 @@
             <x-jet-label for="email" value="{{ __('Email') }}" />
             @if (Auth::user()->emailManagedByInfoDot())
                 <x-jet-input id="email" type="email" class="mt-1 block w-full" wire:model.defer="state.email" readonly aria-describedby="email-managed" />
-                <p id="email-managed" class="mt-2 text-sm text-gray-600">{{ __('Your email address is managed by InfoDot. Change it there.') }}</p>
+                <p id="email-managed" class="mt-2 text-sm text-[var(--ink-soft)]">{{ __('Your email address is managed by InfoDot. Change it there.') }}</p>
             @else
                 <x-jet-input id="email" type="email" class="mt-1 block w-full" wire:model.defer="state.email" />
             @endif

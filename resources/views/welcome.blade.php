@@ -19,7 +19,9 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
 
         <style>
-            :root {
+            /* The landing page is light-only, its own system. EA-5: this selector outranks the app's night tokens
+               (:root:not([data-theme=light]) in app.css), which used to leak dark-theme greys onto the cream page. */
+            :root:root:not(#fx-light-only) {
                 --paper: #fbf7ee;
                 --paper-soft: #f3ecd9;
                 --ink: #2b2a25;
@@ -35,7 +37,7 @@
                 --font-mono: var(--dot-font-sans); /* these small labels are text, not data: Roboto too */
                 --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
             }
-            html { background: var(--paper); }
+            html { background: var(--paper); color-scheme: light; }
             body { font-family: var(--font-body); background: var(--paper); color: var(--ink); }
             .font-display { font-family: var(--font-display); }
             .font-mono { font-family: var(--font-mono); }
@@ -85,7 +87,7 @@
                 @if (Route::has('login'))
                     <div class="flex items-center gap-3">
                         @auth
-                            <a href="{{ url('/files') }}" class="press flex items-center gap-2 px-5 py-2.5 bg-[var(--mint)] hover:bg-[var(--mint-deep)] text-white text-sm font-display font-semibold rounded-lg transition-colors">
+                            <a href="{{ url('/files') }}" class="press flex items-center gap-2 px-5 py-2.5 bg-[var(--mint-deep)] hover:bg-[#24614a] text-white text-sm font-display font-semibold rounded-lg transition-colors">
                                 My Files
                             </a>
                         @else
