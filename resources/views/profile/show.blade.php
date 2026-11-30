@@ -1,8 +1,8 @@
-<x-app-layout>
+<x-app-layout :title="__('Profile')">
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-[var(--ink)] leading-tight">
+        <h1 class="font-semibold text-xl text-[var(--ink)] leading-tight">
             {{ __('Profile') }}
-        </h2>
+        </h1>
     </x-slot>
 
     <div>

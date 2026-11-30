@@ -1,6 +1,6 @@
 <x-jet-form-section submit="updateProfileInformation">
     <x-slot name="title">
-        {{ __('Profile Information') }}
+        {{ __('Profile information') }}
     </x-slot>
 
     <x-slot name="description">
@@ -44,7 +44,7 @@
 
                 @if ($this->user->profile_photo_path)
                     <x-jet-secondary-button type="button" class="mt-2" wire:click="deleteProfilePhoto">
-                        {{ __('Remove Photo') }}
+                        {{ __('Remove photo') }}
                     </x-jet-secondary-button>
                 @endif
 

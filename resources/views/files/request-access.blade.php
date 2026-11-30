@@ -1,4 +1,4 @@
-<x-app-layout>
+<x-app-layout :title="__('Request access')">
     <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div class="fx-panel p-8 text-center">
             <x-fx.icon name="shield" class="w-10 h-10 mx-auto" style="color: var(--ink-faint);" />

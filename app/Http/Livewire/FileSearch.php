@@ -60,7 +60,7 @@ class FileSearch extends Component
         // EA-2: this company's own records only, in one query (path and name), never an index shared by every company.
         return Obj::matching($q)
             ->where('team_id', auth()->user()?->currentTeam?->id ?? 0)
-            ->whereNull('trashed_at')
+            ->live()
             ->whereNotNull('parent_id')
             ->orderByDesc('id')
             ->limit(8)
@@ -103,7 +103,7 @@ class FileSearch extends Component
     /** The empty state's "new in your company" list — the latest records, really. */
     public function getRecentProperty()
     {
-        return Obj::where('objectable_type', 'file')->whereNull('trashed_at')
+        return Obj::where('objectable_type', 'file')->live()
             ->latest()->limit(4)->with('objectable')->get()
             ->map(fn (Obj $obj) => [
                 'ref' => $obj->objectable->infodot_reference,

@@ -216,7 +216,7 @@ class PlatformFileController extends Controller
             ->where('id', '>', (int) ($input['after_id'] ?? 0))
             // EA-2: trashed files are left out in the query itself, so a page is never emptied by them and the cursor
             // always moves past what was returned (an empty page still means the end, as before).
-            ->whereDoesntHave('obj', fn ($q) => $q->withoutGlobalScope('team')->whereNotNull('trashed_at'))
+            ->whereNotIn('id', Obj::withoutGlobalScopes()->where('objectable_type', 'file')->inTrash()->select('objectable_id'))
             ->orderBy('id')
             ->limit(100)
             ->get();

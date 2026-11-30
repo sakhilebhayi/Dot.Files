@@ -66,7 +66,8 @@ class FileOpenController extends Controller
             'file' => $file,
             'folderName' => $parent?->objectable?->name,
             'folderUuid' => $parent?->uuid,
-            'trashed' => (bool) $obj?->isTrashed(),
+            // In the trash itself or inside a trashed folder (EA-8, review N-1).
+            'trashed' => $file->isTrashed(),
             'pinned' => $file->isPinnedBy($user),
             'uploader' => $file->uploader,
             'excerpt' => $excerpt,

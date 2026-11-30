@@ -9,6 +9,7 @@ use App\Models\TeamDeletionRequest;
 use App\Models\User;
 use App\Notifications\FilesActivity;
 use App\Services\Notifier;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -31,13 +32,21 @@ class DeletionModerationController extends Controller
         }
 
         $teamName = (string) $teamDeletionRequest->team?->name;
-        $deleter->delete($teamDeletionRequest->team);
 
-        $teamDeletionRequest->update([
-            'status' => 'approved',
-            'reviewed_by' => auth()->id(),
-            'reviewed_at' => now(),
-        ]);
+        // EA-8: decided once. The claim and the deletion commit together; a second approval finds nothing pending.
+        $approved = DB::transaction(function () use ($teamDeletionRequest, $deleter) {
+            if (! $this->claim(TeamDeletionRequest::class, $teamDeletionRequest->id, ['status' => 'approved'])) {
+                return false;
+            }
+
+            $deleter->delete($teamDeletionRequest->team);
+
+            return true;
+        });
+
+        if (! $approved) {
+            return back()->withErrors(['status' => 'Only a pending request can be approved.']);
+        }
 
         $this->tell($teamDeletionRequest->requested_by, 'deletion.approved', 'Your company deletion was approved', ['"'.$teamName.'" and its records have been deleted.'], route('files'), 'Open Dot.Files');
 
@@ -52,12 +61,9 @@ class DeletionModerationController extends Controller
 
         $validated = $request->validate(['reason' => 'required|string']);
 
-        $teamDeletionRequest->update([
-            'status' => 'rejected',
-            'rejected_reason' => $validated['reason'],
-            'reviewed_by' => auth()->id(),
-            'reviewed_at' => now(),
-        ]);
+        if (! $this->claim(TeamDeletionRequest::class, $teamDeletionRequest->id, ['status' => 'rejected', 'rejected_reason' => $validated['reason']])) {
+            return back()->withErrors(['status' => 'Only a pending request can be rejected.']);
+        }
 
         $this->tell($teamDeletionRequest->requested_by, 'deletion.rejected', 'Your company deletion was not approved', ['"'.$teamDeletionRequest->team?->name.'" stays as it is.', 'Reason: '.$validated['reason']], route('files'), 'Open Dot.Files');
 
@@ -124,16 +130,26 @@ class DeletionModerationController extends Controller
 
         $validated = $request->validate(['reason' => 'required|string']);
 
-        $bulkDeletionRequest->update([
-            'status' => 'rejected',
-            'rejected_reason' => $validated['reason'],
-            'reviewed_by' => auth()->id(),
-            'reviewed_at' => now(),
-        ]);
+        if (! $this->claim(BulkDeletionRequest::class, $bulkDeletionRequest->id, ['status' => 'rejected', 'rejected_reason' => $validated['reason']])) {
+            return back()->withErrors(['status' => 'Only a pending request can be rejected.']);
+        }
 
         $this->tell($bulkDeletionRequest->requested_by, 'deletion.rejected', 'Your deletion request was not approved', [$this->itemsLine($bulkDeletionRequest).' stay where they are.', 'Reason: '.$validated['reason']], route('files'), 'Open Dot.Files');
 
         return back()->with('status', 'Bulk deletion request rejected.');
+    }
+
+    /**
+     * Records a decision only if the request is still pending at the moment of writing (EA-8, review F-07), so two
+     * operators, or one double click, cannot both decide it.
+     *
+     * @param  class-string<Model>  $model
+     * @param  array<string, mixed>  $decision
+     */
+    private function claim(string $model, int $id, array $decision): bool
+    {
+        return $model::whereKey($id)->where('status', 'pending')
+            ->update($decision + ['reviewed_by' => auth()->id(), 'reviewed_at' => now()]) === 1;
     }
 
     /** The person who asked hears the operator's decision (EA-3). */

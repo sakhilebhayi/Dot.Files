@@ -216,11 +216,17 @@ class FileBrowser extends Component
      */
     public const PAGE = 100;
 
+    /** The most records the register draws at once; past it, search or a kind filter narrows the folder (review N-04). */
+    public const MAX_SHOWN = 5000;
+
+    /** The most records one workspace search returns; the page says so when it is reached (review N-04). */
+    public const SEARCH_LIMIT = 500;
+
     public int $shown = self::PAGE;
 
     public function showMore(): void
     {
-        $this->shown = min($this->shown + self::PAGE * 2, 5000);
+        $this->shown = min($this->shown + self::PAGE * 2, self::MAX_SHOWN);
     }
 
     public function updatedQuery(): void
@@ -240,10 +246,10 @@ class FileBrowser extends Component
             // EA-2: one query over this company's own records (path and name), never an index shared by every company.
             $results = Obj::matching((string) $this->query)
                 ->where('team_id', $this->resolveCurrentTeam()?->id ?? 0)
-                ->whereNull('trashed_at')
+                ->live()
                 ->whereNotNull('parent_id')
                 ->orderBy('id')
-                ->limit(500)
+                ->limit(self::SEARCH_LIMIT)
                 ->with('objectable')
                 ->get();
         } else {

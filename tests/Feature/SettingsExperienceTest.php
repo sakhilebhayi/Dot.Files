@@ -46,10 +46,10 @@ class SettingsExperienceTest extends TestCase
         $owner->switchTeam($linked);
         $this->actingAs($owner)->get(route('teams.show', $linked))->assertOk()
             ->assertSee('This company is managed in InfoDot.')
-            ->assertDontSee('Add Team Member');
+            ->assertDontSee('Add team member');
 
         $owner->switchTeam($local);
-        $this->actingAs($owner)->get(route('teams.show', $local))->assertOk()->assertSee('Add Team Member');
+        $this->actingAs($owner)->get(route('teams.show', $local))->assertOk()->assertSee('Add team member');
     }
 
     public function test_the_legal_pages_are_set_as_documents(): void

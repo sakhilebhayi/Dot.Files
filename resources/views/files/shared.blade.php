@@ -1,4 +1,4 @@
-<x-app-layout>
+<x-app-layout :title="__('Shared with me')">
     <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <article class="fx-panel fx-reveal overflow-clip">
             @if ($file->hasPreview())

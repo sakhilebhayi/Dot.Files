@@ -19,7 +19,7 @@ use Tests\TestCase;
 /**
  * EA-6: the measured fixes stay in place. Large folders are drawn a page at a time over the whole sorted folder, the
  * lookup columns are indexed, and version content is streamed and hashed from disk. Response times themselves are
- * measured by tests/Performance/ResponseTimeBenchmark.php, run on purpose.
+ * measured by tests/Performance/ResponseTimeBenchmarkTest.php, run on purpose.
  */
 class PerformanceGuardsTest extends TestCase
 {

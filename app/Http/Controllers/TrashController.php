@@ -37,14 +37,22 @@ class TrashController extends Controller
     {
         abort_unless($obj->isTrashed(), 404);
 
-        // If the folder it lived in was itself removed meanwhile, it comes back at the front door.
+        // If the folder it lived in was removed meanwhile, or sits inside a folder that was, it comes back at the front
+        // door: restoring it into the trash would hide it again and let the purge delete it (EA-8, review N-2).
         $parent = $obj->parent_id ? Obj::withoutGlobalScope('team')->find($obj->parent_id) : null;
+        $moved = false;
 
-        if ($parent === null || $parent->isTrashed()) {
+        if ($parent === null || $parent->isTrashed() || $parent->ancestors()->withoutGlobalScopes()->whereNotNull('trashed_at')->exists()) {
             $obj->parent_id = Obj::whereNull('parent_id')->value('id');
+            $moved = true;
         }
 
         $obj->restore();
+
+        // Its path changed, so search follows it and everything inside it (review N-3).
+        if ($moved) {
+            $obj->refreshSearchText();
+        }
 
         return redirect()->route('trash')->with('status', ($obj->objectable->name ?? 'The record').' has been restored.');
     }

@@ -37,8 +37,9 @@
         </style>
     </head>
     <body>
-        <div class="antialiased">
+        {{-- EA-8 (review N-05): the page's content is its main landmark. --}}
+        <main class="antialiased">
             {{ $slot }}
-        </div>
+        </main>
     </body>
 </html>

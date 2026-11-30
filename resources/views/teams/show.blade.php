@@ -1,8 +1,8 @@
-<x-app-layout>
+<x-app-layout :title="__('Company settings')">
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-[var(--ink)] leading-tight">
-            {{ __('Team Settings') }}
-        </h2>
+        <h1 class="font-semibold text-xl text-[var(--ink)] leading-tight">
+            {{ __('Team settings') }}
+        </h1>
     </x-slot>
 
     <div>

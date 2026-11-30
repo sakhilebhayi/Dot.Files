@@ -18,13 +18,13 @@ use Tests\TestCase;
  * EA-6 (M-01): measured response times at 1k, 10k and 50k documents in one company, on SQLite (the production
  * engine). Not part of the default suite; run on purpose:
  *
- *   php -d memory_limit=-1 vendor/bin/phpunit tests/Performance --filter benchmark
+ *   php -d memory_limit=-1 vendor/bin/phpunit tests/Performance
  *
  * Requests run in-process (no network, no web server), so the figures are the application's own cost: database work,
  * rendering and framework overhead. Each figure is the median of 5 runs after one warm-up, with the query count.
  * 20% of the documents sit in one folder, the worst case for a folder listing; the rest are spread over 50 folders.
  */
-class ResponseTimeBenchmark extends TestCase
+class ResponseTimeBenchmarkTest extends TestCase
 {
     use RefreshDatabase;
 
