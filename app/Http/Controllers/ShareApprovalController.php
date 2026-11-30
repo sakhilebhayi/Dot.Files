@@ -26,8 +26,9 @@ class ShareApprovalController extends Controller
             return redirect()->route('teams.create');
         }
 
-        // File carries the team scope, so these ids are the current company's files only.
-        $fileIds = File::pluck('id');
+        // File carries the team scope, so this subquery is the current company's files only. EA-6: a subquery, never a
+        // list of every id bound into the statement (that broke past about 65k files and was slow well before).
+        $fileIds = File::query()->select('id');
 
         $canDecide = ! $team->personal_team && ($user->ownsTeam($team) || $user->hasTeamRole($team, 'admin'));
 

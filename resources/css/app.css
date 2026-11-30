@@ -2073,3 +2073,17 @@ body {
     font-weight: 600;
 }
 
+/* EA-6: the register's "Show more" row under a long folder. */
+.fx-more {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 12px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--line);
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+}
+
