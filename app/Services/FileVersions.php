@@ -69,16 +69,23 @@ class FileVersions
      * has moved past it, the save is refused with a VersionConflictException before any blob
      * or row is written (R-28 §31 — detect conflicts, never silently overwrite).
      */
-    public function replace(File $file, string $binary, ?string $mime, ?int $userId, ?string $platform, string $action = 'replaced', ?string $newName = null, ?int $expectedBase = null): FileVersion
+    public function replace(File $file, string|\SplFileInfo $content, ?string $mime, ?int $userId, ?string $platform, string $action = 'replaced', ?string $newName = null, ?int $expectedBase = null): FileVersion
     {
         $this->ensureBaseline($file);
 
         // EA-2: the blob is written first and removed again if the database work does not commit, so a refused or
-        // failed save never leaves content on disk that no row points at.
-        Storage::disk('local')->put($path = 'files/'.Str::random(40), $binary);
+        // failed save never leaves content on disk that no row points at. EA-6: content given as a file (an upload,
+        // an older version) is streamed to disk and hashed from disk, never held whole in memory.
+        $path = 'files/'.Str::random(40);
+        $content instanceof \SplFileInfo
+            ? Storage::disk('local')->putFileAs('files', new \Illuminate\Http\File($content->getPathname()), basename($path))
+            : Storage::disk('local')->put($path, $content);
+        $full = Storage::disk('local')->path($path);
+        $size = (int) filesize($full);
+        $checksum = (string) hash_file('sha256', $full);
 
         try {
-            $version = DB::transaction(fn () => $this->recordVersion($file, $path, $binary, $mime, $userId, $platform, $action, $newName, $expectedBase));
+            $version = DB::transaction(fn () => $this->recordVersion($file, $path, $size, $checksum, $mime, $userId, $platform, $action, $newName, $expectedBase));
         } catch (UniqueConstraintViolationException) {
             // Another save took this version number between our read and our write: report it as the conflict it is.
             Storage::disk('local')->delete($path);
@@ -100,7 +107,7 @@ class FileVersions
         return $version;
     }
 
-    private function recordVersion(File $file, string $path, string $binary, ?string $mime, ?int $userId, ?string $platform, string $action, ?string $newName, ?int $expectedBase): FileVersion
+    private function recordVersion(File $file, string $path, int $size, string $checksum, ?string $mime, ?int $userId, ?string $platform, string $action, ?string $newName, ?int $expectedBase): FileVersion
     {
         // Hold the file row for the rest of this transaction, so two saves are numbered one after the other.
         File::withoutGlobalScopes()->whereKey($file->id)->lockForUpdate()->first();
@@ -116,10 +123,10 @@ class FileVersions
             'file_id' => $file->id,
             'version' => $next,
             'name' => $newName ?? $file->name,
-            'size' => strlen($binary),
+            'size' => $size,
             'mime' => $mime ?? $file->mime,
             'path' => $path,
-            'checksum' => hash('sha256', $binary),
+            'checksum' => $checksum,
             'created_by' => $userId,
             'origin_platform' => $platform,
             'action' => $action,
@@ -128,7 +135,7 @@ class FileVersions
 
         $file->forceFill([
             'name' => $newName ?? $file->name,
-            'size' => strlen($binary),
+            'size' => $size,
             'mime' => $mime ?? $file->mime,
             'path' => $path,
             'checksum' => $version->checksum,
@@ -153,7 +160,7 @@ class FileVersions
     /** From an UploadedFile (the document page's "Replace content" flow). */
     public function replaceFromUpload(File $file, UploadedFile $upload, ?int $userId, ?int $expectedBase = null): FileVersion
     {
-        return $this->replace($file, (string) $upload->get(), $upload->getMimeType(), $userId, null, 'replaced', basename($upload->getClientOriginalName()), $expectedBase);
+        return $this->replace($file, new \SplFileInfo((string) $upload->getRealPath()), $upload->getMimeType(), $userId, null, 'replaced', basename($upload->getClientOriginalName()), $expectedBase);
     }
 
     /**
@@ -167,9 +174,7 @@ class FileVersions
 
         $this->ensureBaseline($file);
 
-        $binary = Storage::disk('local')->get($old->path);
-
-        $version = $this->replace($file, $binary, $old->mime, $userId, null, 'restored', $old->name);
+        $version = $this->replace($file, new \SplFileInfo(Storage::disk('local')->path($old->path)), $old->mime, $userId, null, 'restored', $old->name);
         $version->forceFill(['restored_from_version' => $old->version])->saveQuietly();
 
         return $version;

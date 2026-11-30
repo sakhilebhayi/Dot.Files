@@ -148,7 +148,7 @@ class FileBrowser extends Component
             'folders' => Obj::where('objectable_type', 'folder')->whereNull('trashed_at')->whereNotNull('parent_id')->count(),
             'bytes' => (int) File::sum('size'), // disk truth: the trash still occupies it
             // The ledger's one data figure: how many documents are visible outside the company.
-            'shared' => FileShare::active()->whereIn('file_id', File::pluck('id'))->distinct('file_id')->count('file_id'),
+            'shared' => FileShare::active()->whereIn('file_id', File::query()->select('id'))->distinct('file_id')->count('file_id'),
         ];
     }
 
@@ -176,7 +176,7 @@ class FileBrowser extends Component
             return 0;
         }
 
-        return FileShare::pending()->whereIn('file_id', File::pluck('id'))->count();
+        return FileShare::pending()->whereIn('file_id', File::query()->select('id'))->count();
     }
 
     /** Shelf filter: all, or one document kind (folders show only on 'all'). */
@@ -189,6 +189,32 @@ class FileBrowser extends Component
         if (! in_array($value, self::KINDS, true)) {
             $this->kind = 'all';
         }
+
+        $this->shown = self::PAGE;
+    }
+
+    /**
+     * EA-6: a folder can hold thousands of records. The register draws them a page at a time; the order, the count and
+     * the filter still cover the whole folder. Measured: a folder of 10,000 took 24 s to draw in full.
+     */
+    public const PAGE = 100;
+
+    public int $shown = self::PAGE;
+
+    public function showMore(): void
+    {
+        $this->shown = min($this->shown + self::PAGE * 2, 5000);
+    }
+
+    public function updatedQuery(): void
+    {
+        $this->shown = self::PAGE;
+    }
+
+    /** The records drawn now: the first $shown of the sorted results. */
+    public function getVisibleResultsProperty()
+    {
+        return $this->results->take($this->shown)->values();
     }
 
     public function getResultsProperty()
@@ -624,7 +650,10 @@ class FileBrowser extends Component
             return [];
         }
 
-        $ids = $this->results->where('objectable_type', 'file')->pluck('objectable_id')->all();
+        // Only what is drawn, plus the record in focus (EA-6): never the whole folder.
+        $ids = $this->visibleResults->where('objectable_type', 'file')->pluck('objectable_id')
+            ->push($this->focusId !== null ? $this->results->firstWhere('id', $this->focusId)?->objectable_id : null)
+            ->filter()->unique()->values()->all();
 
         if ($ids === []) {
             return [];

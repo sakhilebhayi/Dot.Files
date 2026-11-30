@@ -262,7 +262,7 @@
             </div>
         @elseif ($view === 'grid')
             <ul class="fx-shelf" role="list">
-                @foreach ($this->results as $child)
+                @foreach ($this->visibleResults as $child)
                     <li class="fx-card @if ($child->objectable_type === 'folder') fx-folder @endif" wire:key="card-{{ $child->id }}">
                         <label class="fx-card-check absolute top-2 left-2 z-10 p-1.5 rounded" style="background: color-mix(in srgb, var(--panel) 75%, transparent);">
                             <input type="checkbox" class="fx-check" wire:model.live="selectedObjects" value="{{ $child->id }}"
@@ -338,7 +338,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach ($this->results as $child)
+                    @foreach ($this->visibleResults as $child)
                         @php
                             $isFolder = $child->objectable_type === 'folder';
                             $file = $isFolder ? null : $child->objectable;
@@ -416,6 +416,14 @@
                     @endforeach
                 </tbody>
             </table>
+        @endif
+
+        {{-- EA-6: large folders are drawn a page at a time; the count above is the whole folder's. --}}
+        @if ($this->results->count() > $shown)
+            <div class="fx-more">
+                <p>{{ __('Showing :shown of :total records.', ['shown' => number_format($shown), 'total' => number_format($this->results->count())]) }}</p>
+                <button type="button" class="fx-btn" wire:click="showMore" wire:loading.attr="disabled" wire:target="showMore">{{ __('Show more') }}</button>
+            </div>
         @endif
                 </div>
             </section>
