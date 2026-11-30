@@ -26,8 +26,17 @@ class NotificationBell extends Component
         $notice->markAsRead();
         $url = (string) ($notice->data['url'] ?? '');
 
-        // Only this app's own addresses are followed, whatever a stored notice says.
-        return $this->redirect(str_starts_with($url, url('/')) ? $url : route('files'));
+        // Only this app's own addresses are followed, whatever a stored notice says: same scheme, same host, same port
+        // (EA-8, review N-03: a prefix test would also admit "files.infodot.co.za.example").
+        $own = parse_url(url('/'));
+        $to = parse_url($url);
+        $same = is_array($to) && is_array($own)
+            && ($to['scheme'] ?? null) === ($own['scheme'] ?? null)
+            && strtolower((string) ($to['host'] ?? '')) === strtolower((string) ($own['host'] ?? ''))
+            && ($to['port'] ?? null) === ($own['port'] ?? null)
+            && ! isset($to['user']) && ! isset($to['pass']);
+
+        return $this->redirect($same ? $url : route('files'));
     }
 
     public function markAllRead(): void

@@ -1,20 +1,8 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Relation ''obj'' is not found in App\\Models\\File model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Api/EcosystemSearchController.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\Obj\:\:\$objectable\.$#'
 			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/PlatformFileController.php
-
-		-
-			message: '#^Relation ''obj'' is not found in App\\Models\\File model\.$#'
-			identifier: larastan.relationExistence
 			count: 1
 			path: app/Http/Controllers/Api/PlatformFileController.php
 

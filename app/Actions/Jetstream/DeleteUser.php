@@ -55,14 +55,18 @@ class DeleteUser implements DeletesUsers
         $email = mb_strtolower((string) $user->email);
         $gone = 'deleted account';
 
-        DB::table('file_share_events')->whereRaw('lower(actor_email) = ?', [$email])->update(['actor_email' => $gone]);
-        DB::table('file_share_events')->whereRaw('lower(subject_email) = ?', [$email])->update(['subject_email' => $gone]);
+        // Only a proven address is the person's (EA-8, review N-1): an unverified one, possible only in break-glass local
+        // mode, must not reach into other companies' sharing trails and wipe someone else's address from them.
+        if ($user->email_verified_at !== null) {
+            DB::table('file_share_events')->whereRaw('lower(actor_email) = ?', [$email])->update(['actor_email' => $gone]);
+            DB::table('file_share_events')->whereRaw('lower(subject_email) = ?', [$email])->update(['subject_email' => $gone]);
+        }
         DB::table('notifications')->where('notifiable_type', $user->getMorphClass())->where('notifiable_id', $user->getKey())->delete();
         if (Schema::hasTable('sessions')) {
             DB::table('sessions')->where('user_id', $user->getKey())->delete();
         }
 
-        if (Schema::hasTable('dotsso_claims')) {
+        if ($user->email_verified_at !== null && Schema::hasTable('dotsso_claims')) {
             DB::table('dotsso_claims')->whereRaw('lower(email) = ?', [$email])->delete();
         }
     }

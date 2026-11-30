@@ -19,7 +19,8 @@
      @dragenter.window="if (Array.from($event.dataTransfer?.types ?? []).includes('Files')) $wire.showingObjectloadForm = true">
     <a class="fx-skip" href="#fx-records">{{ __('Skip to the records') }}</a>
 
-    <div class="fx-region @if ($firstRun) fx-region--plain @endif">
+    {{-- EA-8 (review N-06): the skip link's target is the records region itself, present in every view and state. --}}
+    <div class="fx-region @if ($firstRun) fx-region--plain @endif" id="fx-records" tabindex="-1">
     @if ($firstRun)
         {{-- First run (R-50): nothing has ever been filed, so the arrival is the whole screen —
              what this is, whose it is, the one action, and the house rules stated plainly. --}}
@@ -317,7 +318,7 @@
                 @endforeach
             </ul>
         @else
-            <table class="fx-register" id="fx-records">
+            <table class="fx-register">
                 <caption class="sr-only">{{ __('Records') }}</caption>
                 <thead>
                     <tr>
@@ -422,8 +423,15 @@
         @if ($this->results->count() > $shown)
             <div class="fx-more">
                 <p>{{ __('Showing :shown of :total records.', ['shown' => number_format($shown), 'total' => number_format($this->results->count())]) }}</p>
-                <button type="button" class="fx-btn" wire:click="showMore" wire:loading.attr="disabled" wire:target="showMore">{{ __('Show more') }}</button>
+                @if ($shown < \App\Http\Livewire\FileBrowser::MAX_SHOWN)
+                    <button type="button" class="fx-btn" wire:click="showMore" wire:loading.attr="disabled" wire:target="showMore">{{ __('Show more') }}</button>
+                @else
+                    <p>{{ __('Search or filter by kind to find the rest.') }}</p>
+                @endif
             </div>
+        @endif
+        @if (! empty($this->query) && $this->results->count() >= \App\Http\Livewire\FileBrowser::SEARCH_LIMIT)
+            <p class="fx-more">{{ __('Search shows the first :n matches. Add a word to narrow it.', ['n' => number_format(\App\Http\Livewire\FileBrowser::SEARCH_LIMIT)]) }}</p>
         @endif
                 </div>
             </section>
@@ -637,7 +645,8 @@
     @endif
 
     {{-- Upload tray (always in the DOM so FilePond initialises once) --}}
-    <div x-data="{ show: $wire.entangle('showingObjectloadForm') }" x-cloak x-show="show"
+    {{-- EA-8 (review N-07): focus moves into the dialog, stays there while it is open, and returns when it closes. --}}
+    <div x-data="{ show: $wire.entangle('showingObjectloadForm') }" x-cloak x-show="show" x-trap.noscroll.inert="show"
          class="fixed inset-0 z-50 grid place-items-center p-4" role="dialog" aria-modal="true" aria-label="{{ __('Upload documents') }}"
          @keydown.escape.window="show = false">
         <button type="button" class="absolute inset-0 w-full h-full" style="background: rgba(16, 17, 20, 0.55);"

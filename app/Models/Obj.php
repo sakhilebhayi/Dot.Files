@@ -79,6 +79,23 @@ class Obj extends Model
         });
     }
 
+    /**
+     * Records that are in use: not in the trash themselves and not inside a folder that is (EA-8, review N-1). Trashing a
+     * folder marks only the folder, so everything below it must be excluded through its ancestors.
+     */
+    public function scopeLive(Builder $query): Builder
+    {
+        return $query->whereNull($query->qualifyColumn('trashed_at'))
+            ->whereDoesntHave('ancestors', fn ($a) => $a->withoutGlobalScopes()->whereNotNull('trashed_at'));
+    }
+
+    /** The opposite of live(): in the trash, or inside a folder that is. */
+    public function scopeInTrash(Builder $query): Builder
+    {
+        return $query->where(fn ($q) => $q->whereNotNull($q->qualifyColumn('trashed_at'))
+            ->orWhereHas('ancestors', fn ($a) => $a->withoutGlobalScopes()->whereNotNull('trashed_at')));
+    }
+
     /** Folder path and name, lower case: "root / contracts / lease 2027.pdf". */
     public function computeSearchText(): string
     {

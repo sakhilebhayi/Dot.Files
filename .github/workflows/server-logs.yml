@@ -1,10 +1,14 @@
 name: Server Logs
 
-# Read-only: tail the newest Laravel log so failures are diagnosable
-# without shell access. Fixed command on purpose -- this workflow must
-# never become a general remote shell.
+# Read-only: when and how often the app logged what kind of problem, so failures are diagnosable without shell access.
+# Fixed commands on purpose -- this workflow must never become a general remote shell. The repository is public, so the
+# log's text (addresses, file names, SQL values) is never printed: read it on the host when the detail is needed.
 on:
   workflow_dispatch:
+
+# EA-8 (review N-5): the workflow token reads the repository and nothing more.
+permissions:
+  contents: read
 
 jobs:
   logs:
@@ -33,8 +37,12 @@ jobs:
             echo "No log files in storage/logs."
             exit 0
           fi
-          echo "== $latest (last 120 lines)"
-          tail -120 "$latest"
+          # EA-8 (review N-2): this repository and its Actions logs are public, and log lines can carry addresses, file
+          # names and SQL values. Only each entry's time, level and the class of message are printed, never its text.
+          echo "== $latest (last 120 entries: time, level and kind only)"
+          tail -400 "$latest" | perl -ne 'next unless /^(\[[^\]]+\] [a-z]+\.[A-Z]+): (.*)/; my ($h, $m) = ($1, $2); my ($c) = $m =~ /\b([A-Z][A-Za-z0-9]+(?:Exception|Error))\b/; my ($e) = $m =~ /^([a-z_]+\.[a-z_]+)\b/; print $h, ($c ? " $c" : ""), ($e ? " $e" : ""), "\n";' | tail -120 || true
+          echo "== counts by level in this file"
+          grep -oE '^\[[^]]+\] [a-z]+\.[A-Z]+' "$latest" | sed -E 's/^.*\.//' | sort | uniq -c || true
           LOGS
 
       # Read-only (EA-7): the pre-deploy database snapshots and the release history deploy.yml keeps for rollback.

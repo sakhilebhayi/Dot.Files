@@ -31,6 +31,10 @@ concurrency:
   group: files-production-deploy
   cancel-in-progress: false
 
+# EA-8 (review N-5): the workflow token reads the repository and nothing more.
+permissions:
+  contents: read
+
 jobs:
   adopt:
     name: Adopt files.infodot.co.za

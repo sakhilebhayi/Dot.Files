@@ -9,6 +9,7 @@ use App\Services\FileVersions;
 use App\Services\InfoDot\ResourceRegistry;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -25,6 +26,7 @@ class File extends Model
     }
 
     /** The tree row this file hangs off (carries its place and its trash state). */
+    /** @return MorphOne<Obj, $this> */
     public function obj()
     {
         return $this->morphOne(Obj::class, 'objectable');

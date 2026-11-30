@@ -6,6 +6,7 @@
             </div>
 
             <div class="fx-legal w-full sm:max-w-2xl mt-6">
+                <h1>{{ __('Cookie policy') }}</h1>
                 {!! $cookies !!}
             </div>
         </div>

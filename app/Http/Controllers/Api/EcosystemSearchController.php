@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\File;
+use App\Models\Obj;
 use App\Models\Team;
 use App\Models\User;
 use App\Services\InfoDot\SignedRequest;
@@ -51,7 +52,7 @@ class EcosystemSearchController extends Controller
             ->where('team_id', $team->id)
             ->whereNotNull('infodot_resource_uuid')
             // EA-2: a file in the trash is off the record for search too.
-            ->whereDoesntHave('obj', fn ($q) => $q->withoutGlobalScope('team')->whereNotNull('trashed_at'))
+            ->whereNotIn('id', Obj::withoutGlobalScopes()->where('objectable_type', 'file')->inTrash()->select('objectable_id'))
             ->whereRaw("lower(name) like ? escape '!'", [$like])
             ->orderBy('name')
             ->limit(5)

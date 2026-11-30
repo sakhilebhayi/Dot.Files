@@ -31,6 +31,9 @@
                 --gold-deep: #a97710;
                 --mint: #3f9c79;
                 --mint-deep: #2d7a5d;
+                /* EA-8 (review A-01): the same hues, deep enough for small label text (5.2:1 and 6.2:1 on their grounds). */
+                --gold-text: #8a600c;
+                --mint-text: #24614a;
                 --line: rgba(43, 42, 37, 0.12);
                 --font-display: var(--dot-font-sans);
                 --font-body: var(--dot-font-sans);
@@ -124,6 +127,7 @@
             </div>
         </header>
 
+        <main>
         <!-- Hero -->
         <section class="relative min-h-[100dvh] flex items-end overflow-hidden bg-[var(--paper)]">
             <!-- Photo: rows of grey filing cabinet drawers, by Maksym Kaharlytskyi, unsplash.com/photos/file-cabinet-Q9y3LRuuxmg -->
@@ -202,7 +206,7 @@
                     @endphp
                     @foreach ($features as $i => $f)
                         <div class="row-hover border-b border-[var(--line)] {{ $i % 2 === 0 ? 'md:border-r' : '' }} px-1 py-8 sm:py-10 transition-colors reveal" data-reveal>
-                            <p class="font-mono text-[11px] tracking-[0.14em] uppercase text-[var(--gold-deep)] mb-3">{{ $f['tag'] }}</p>
+                            <p class="font-mono text-[11px] tracking-[0.14em] uppercase text-[var(--gold-text)] mb-3">{{ $f['tag'] }}</p>
                             <h3 class="font-display font-semibold text-xl text-[var(--ink)] mb-2.5">{!! $f['title'] !!}</h3>
                             <p class="text-[var(--ink-soft)] leading-relaxed max-w-md">{!! $f['body'] !!}</p>
                         </div>
@@ -216,7 +220,7 @@
             <div class="max-w-[1400px] mx-auto">
                 <div class="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-12 lg:gap-20">
                     <div class="reveal" data-reveal>
-                        <p class="font-mono text-xs tracking-[0.18em] uppercase text-[var(--mint-deep)] mb-4">Built for the team</p>
+                        <p class="font-mono text-xs tracking-[0.18em] uppercase text-[var(--mint-text)] mb-4">Built for the team</p>
                         <h2 class="font-display font-semibold text-3xl sm:text-4xl text-[var(--ink)] leading-tight mb-5">
                             One shared tree, scoped to who's actually on the team
                         </h2>
@@ -273,6 +277,8 @@
                 @endguest
             </div>
         </section>
+
+        </main>
 
         <!-- Footer -->
         <footer class="py-14 px-5 sm:px-8 border-t border-[var(--line)] bg-[var(--paper)]">

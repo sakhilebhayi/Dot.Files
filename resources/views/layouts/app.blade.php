@@ -6,7 +6,7 @@
         <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
         <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon-32x32.png') }}">
         <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('favicon-16x16.png') }}">
-        <title>Dot.Files</title>
+        <title>{{ filled($title ?? null) ? $title.' · ' : '' }}Dot.Files</title>
 
         {{-- Roboto is the face of every Dot platform: self-hosted from this site (public/dot-ui/fonts/roboto), no font CDN. --}}
         <link rel="preload" href="{{ asset('dot-ui/fonts/roboto/roboto-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>

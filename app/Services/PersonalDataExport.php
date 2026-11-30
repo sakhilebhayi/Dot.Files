@@ -18,7 +18,9 @@ class PersonalDataExport
     /** @return array<string, mixed> */
     public function for(User $user): array
     {
-        $email = mb_strtolower((string) $user->email);
+        // Records keyed by an address belong to whoever has proved that address (EA-8, review N-1): an unverified address
+        // (possible only in break-glass local mode) names no shares and no sharing activity.
+        $email = $user->email_verified_at !== null ? mb_strtolower((string) $user->email) : "\0unverified";
         $fileName = fn (?int $id) => $id === null ? null : File::withoutGlobalScopes()->whereKey($id)->value('name');
 
         return [

@@ -184,13 +184,13 @@ img {
 }
 
 .footer p {
-    color: #8a8778;
+    color: #5f5c4e; /* EA-8 (review N-09): 5.7:1 on the footer ground; was 3.06:1 */
     font-size: 12px;
     text-align: center;
 }
 
 .footer a {
-    color: #8a8778;
+    color: #5f5c4e; /* EA-8 (review N-09): 5.7:1 on the footer ground; was 3.06:1 */
     text-decoration: underline;
 }
 
