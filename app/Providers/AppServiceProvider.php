@@ -9,6 +9,7 @@ use App\Http\Livewire\NavigationDropdown;
 use App\Http\Livewire\NotificationBell;
 use App\Models\File;
 use App\Models\Folder;
+use App\Services\PrivacyRetention;
 use App\Services\TrashPurge;
 use App\Support\EssentialCron;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -35,6 +36,8 @@ class AppServiceProvider extends ServiceProvider
         // EA-3: the 30-day trash window is enforced from the app's own traffic, at most hourly, after the response.
         if (! $this->app->runningInConsole() || $this->app->runningUnitTests()) {
             $this->app->terminating(fn () => app(TrashPurge::class)->sweepIfDue());
+            // EA-4: records past their retention period go too, at most once a day.
+            $this->app->terminating(fn () => app(PrivacyRetention::class)->sweepIfDue());
         }
 
         // Re-register Jetstream's x-jet-* Blade component aliases.
