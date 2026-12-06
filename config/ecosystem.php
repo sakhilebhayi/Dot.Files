@@ -76,6 +76,7 @@ return [
         'analytics' => env('DOT_SERVICE_SECRET_ANALYTICS'),
         'central' => env('DOT_SERVICE_SECRET_CENTRAL'),
         'charts' => env('DOT_SERVICE_SECRET_CHARTS'),
+        'design' => env('DOT_SERVICE_SECRET_DESIGN'),
         'docs' => env('DOT_SERVICE_SECRET_DOCS'),
         'dopemine' => env('DOT_SERVICE_SECRET_DOPEMINE'),
         'engage' => env('DOT_SERVICE_SECRET_ENGAGE'),
@@ -87,6 +88,7 @@ return [
         'press' => env('DOT_SERVICE_SECRET_PRESS'),
         'projects' => env('DOT_SERVICE_SECRET_PROJECTS'),
         'sheet' => env('DOT_SERVICE_SECRET_SHEET'),
+        'tasks' => env('DOT_SERVICE_SECRET_TASKS'),
     ]),
 
     /*
