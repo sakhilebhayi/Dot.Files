@@ -20,7 +20,8 @@ use Laravel\Jetstream\Jetstream;
  *   editor, anything else the least powerful role this app has).
  * - Companies InfoDot no longer lists for the person are detached, so removing
  *   someone in InfoDot removes their access here at their next sign-in.
- * - The company InfoDot says is active becomes the person's current team.
+ * - The company InfoDot says is active becomes the person's current team (at sign-in; not when the same rules are
+ *   applied during a session, R-81, where the person stays in the workspace they are working in).
  * - Personal teams are never linked or removed.
  * - R-50: a company InfoDot marks `entitled: false` for Dot.Files is left exactly as it is here: not
  *   created, not renamed, no membership or role change, never made the current team. A company with no
@@ -30,8 +31,9 @@ class SyncTeamsFromInfoDot
 {
     /**
      * @param  array<string, mixed>  $identity  the redeem response
+     * @param  bool  $followActive  make the company InfoDot says is active the current team
      */
-    public function __invoke(User $user, array $identity): void
+    public function __invoke(User $user, array $identity, bool $followActive = true): void
     {
         $listed = collect($identity['teams'] ?? [])
             ->filter(fn ($t) => is_array($t) && filled($t['uuid'] ?? null) && ! ($t['personal'] ?? false))
@@ -39,7 +41,7 @@ class SyncTeamsFromInfoDot
 
         $admitted = $listed->filter(fn (array $t) => RedeemedCompanies::admits($t));
 
-        DB::transaction(function () use ($user, $listed, $admitted, $identity) {
+        DB::transaction(function () use ($user, $listed, $admitted, $identity, $followActive) {
             foreach ($admitted as $uuid => $info) {
                 $this->apply($user, (string) $uuid, $info);
                 $this->forgetCachedTeams($user);
@@ -49,7 +51,7 @@ class SyncTeamsFromInfoDot
             $this->forgetCachedTeams($user);
 
             // Still listed (entitled or not) is not revoked: a company that lost the platform keeps its people.
-            $active = $identity['current_team_uuid'] ?? null;
+            $active = $followActive ? ($identity['current_team_uuid'] ?? null) : null;
             $team = $active && $admitted->has($active) ? Team::where('infodot_team_uuid', $active)->first() : null;
 
             if ($team && $user->belongsToTeam($team)) {

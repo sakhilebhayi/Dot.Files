@@ -2,12 +2,15 @@
 
 namespace App\Sso;
 
+use App\Actions\Ecosystem\FollowInfoDotContext;
 use App\Actions\Ecosystem\ProvisionUserFromInfoDot;
 use App\Mail\SsoClaimCodeMail;
 use App\Models\User;
 use App\Services\InfoDot\RedeemedCompanies;
+use Dot\Connect\Exceptions\ConnectUnavailable;
 use Dot\SsoClient\Contracts\UserProvisioner;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
 /**
@@ -59,6 +62,16 @@ class FilesProvisioner implements UserProvisioner
         // A shared browser must not carry the last person's entitlement answer into this sign-in. Company teams are not in
         // the OIDC token (phase 3/4): the person lands in their own workspace, and EnsureCurrentTeam settles it.
         session()->forget(RedeemedCompanies::PERSONAL_SESSION_KEY);
+
+        // R-81: with Connect on, the person's companies are read from InfoDot now, and they open in the business they are
+        // working in. If InfoDot cannot be asked they land in their own workspace, as before, and the next page asks again.
+        if ($user instanceof User) {
+            try {
+                app(FollowInfoDotContext::class)($user, atSignIn: true);
+            } catch (ConnectUnavailable $e) {
+                Log::warning('Dot Connect: the business context could not be read at sign-in.', ['reason' => $e->reason]);
+            }
+        }
     }
 
     public function sendClaimCode(Authenticatable $user, string $code, int $minutes): void
