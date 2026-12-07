@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnsureCompanyHoldsPlatform;
 use App\Http\Middleware\EnsureCurrentTeam;
 use App\Http\Middleware\EnsurePlatformOperator;
+use App\Http\Middleware\FollowBusinessContext;
 use App\Http\Middleware\RefuseLocalSignIn;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Auth\Middleware\EnsureEmailIsVerified;
@@ -26,6 +27,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             AuthenticateSession::class,
+            // R-81: companies, roles and access follow InfoDot during the session (off unless DOTCONNECT_ENABLED).
+            FollowBusinessContext::class,
             EnsureCurrentTeam::class,
             // R-50: after the current team is settled, ask whether that company still holds Dot.Files.
             EnsureCompanyHoldsPlatform::class,

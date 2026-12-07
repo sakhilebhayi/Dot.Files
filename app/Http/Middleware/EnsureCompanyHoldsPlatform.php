@@ -48,7 +48,7 @@ class EnsureCompanyHoldsPlatform
 
     public function handle(Request $request, Closure $next): Response
     {
-        if (! $this->check->enabled() || $this->exempt($request)) {
+        if (! $this->check->enabled() || self::exempts($request)) {
             return $next($request);
         }
 
@@ -84,7 +84,8 @@ class EnsureCompanyHoldsPlatform
         return EntitlementRefusal::response($request, $answer['status'], $team, $user);
     }
 
-    private function exempt(Request $request): bool
+    /** The pages no company check touches: signed-out pages, signing in and out, switching company, files shared with the person. */
+    public static function exempts(Request $request): bool
     {
         if ($request->is(...self::EXEMPT_PATHS)) {
             return true;

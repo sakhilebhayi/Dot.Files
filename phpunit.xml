@@ -10,6 +10,9 @@
       <testsuite name="DotSsoClient">
           <directory suffix="Test.php">packages/dot-sso-client/tests</directory>
       </testsuite>
+      <testsuite name="DotConnect">
+          <directory suffix="Test.php">packages/dot-connect/tests</directory>
+      </testsuite>
   </testsuites>
   <php>
     <server name="APP_ENV" value="testing"/>

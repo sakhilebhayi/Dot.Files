@@ -7,15 +7,18 @@ use App\Http\Livewire\FileSearch;
 use App\Http\Livewire\FileShares;
 use App\Http\Livewire\NavigationDropdown;
 use App\Http\Livewire\NotificationBell;
+use App\Listeners\ApplyConnectEvent;
 use App\Models\File;
 use App\Models\Folder;
 use App\Services\PrivacyRetention;
 use App\Services\TrashPurge;
 use App\Support\EssentialCron;
+use Dot\Connect\Events\ConnectEventReceived;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\View\Compilers\BladeCompiler;
@@ -32,6 +35,9 @@ class AppServiceProvider extends ServiceProvider
     {
         // Owner order 2026-11-27: only email and notification work runs from cron (config/dot_cron.php).
         EssentialCron::listen();
+
+        // R-81: changes to people and companies that InfoDot sends (only when Connect is switched on).
+        Event::listen(ConnectEventReceived::class, ApplyConnectEvent::class);
 
         // EA-3: the 30-day trash window is enforced from the app's own traffic, at most hourly, after the response.
         if (! $this->app->runningInConsole() || $this->app->runningUnitTests()) {
