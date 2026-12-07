@@ -59,6 +59,9 @@
 
                 <div class="mt-5 flex flex-wrap gap-2">
                     <a href="{{ route('files.download', $file) }}" class="fx-btn fx-btn--oxide"><x-fx.icon name="download" /> {{ __('Download') }}</a>
+                    @foreach ($openIn as $offer)
+                        <a href="{{ $offer['url'] }}" class="fx-btn" data-open-in="{{ $offer['platform'] }}"><x-fx.icon name="open" /> {{ $offer['label'] }}</a>
+                    @endforeach
                     <form method="POST" action="{{ route('files.pin', $file) }}">
                         @csrf
                         <button type="submit" class="fx-btn"><x-fx.icon name="pin" /> {{ $pinned ? __('Unpin') : __('Pin to the front') }}</button>
