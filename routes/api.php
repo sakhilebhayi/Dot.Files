@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\ConnectDocumentController;
 use App\Http\Controllers\Api\EcosystemMembershipController;
 use App\Http\Controllers\Api\EcosystemSearchController;
 use App\Http\Controllers\Api\PlatformFileController;
@@ -48,4 +49,23 @@ Route::prefix('/platform/files')->name('api.platform.files.')->group(function ()
         ->middleware('throttle:120,1')->name('list');
     Route::post('/trash', [PlatformFileController::class, 'trash'])
         ->middleware('throttle:60,1')->name('trash');
+});
+
+// Dot.Files as the document service (R-81 Phase 2b): another platform works with a company's documents for the person
+// using it. Each request carries a pass InfoDot issued in that person's name; with DOTCONNECT_ENABLED off these are 404.
+Route::prefix('/connect/v1/documents')->name('api.connect.documents.')->middleware('throttle:dotconnect')->group(function () {
+    Route::middleware('dotconnect.pass:documents.read,person')->group(function () {
+        Route::get('/', [ConnectDocumentController::class, 'index'])->name('index');
+        Route::get('/{uuid}', [ConnectDocumentController::class, 'show'])->whereUuid('uuid')->name('show');
+        Route::get('/{uuid}/content', [ConnectDocumentController::class, 'content'])->whereUuid('uuid')->name('content');
+    });
+
+    Route::middleware('dotconnect.pass:documents.write,person')->group(function () {
+        Route::post('/', [ConnectDocumentController::class, 'store'])->name('store');
+        Route::post('/{uuid}/versions', [ConnectDocumentController::class, 'addVersion'])->whereUuid('uuid')->name('versions');
+        Route::put('/{uuid}/links', [ConnectDocumentController::class, 'link'])->whereUuid('uuid')->name('link');
+        Route::delete('/{uuid}/links', [ConnectDocumentController::class, 'unlink'])->whereUuid('uuid')->name('unlink');
+        Route::put('/pointers', [ConnectDocumentController::class, 'registerPointer'])->name('pointers.register');
+        Route::delete('/pointers', [ConnectDocumentController::class, 'removePointer'])->name('pointers.remove');
+    });
 });

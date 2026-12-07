@@ -10,9 +10,13 @@ use App\Http\Livewire\NotificationBell;
 use App\Listeners\ApplyConnectEvent;
 use App\Models\File;
 use App\Models\Folder;
+use App\Services\Connect\FilesConnect;
 use App\Services\PrivacyRetention;
 use App\Services\TrashPurge;
 use App\Support\EssentialCron;
+use Dot\Connect\Contracts\RecordsProvider;
+use Dot\Connect\Contracts\ReferenceOpener;
+use Dot\Connect\Contracts\SummaryProvider;
 use Dot\Connect\Events\ConnectEventReceived;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -28,7 +32,10 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register()
     {
-        //
+        // R-81: what Dot.Files answers on the Connect routes every platform shares (summary, records, open).
+        $this->app->bind(SummaryProvider::class, FilesConnect::class);
+        $this->app->bind(RecordsProvider::class, FilesConnect::class);
+        $this->app->bind(ReferenceOpener::class, FilesConnect::class);
     }
 
     public function boot()
