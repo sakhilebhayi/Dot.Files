@@ -6,6 +6,7 @@ use App\Models\File;
 use App\Models\FileLink;
 use App\Models\Obj;
 use App\Models\Team;
+use App\Services\Connect\OpenIn;
 use App\Services\FileShareService;
 use App\Services\FileVersions;
 use Illuminate\Http\Request;
@@ -76,6 +77,8 @@ class FileOpenController extends Controller
             'versions' => app(FileVersions::class)->trail($file),
             // R-81: records in other Dot platforms that use this document (they hold its reference, never a copy).
             'usedIn' => FileLink::query()->where('file_id', $file->id)->orderBy('platform')->orderBy('id')->get(),
+            // R-81 phase 3: other Dot platforms that can open a file of this kind, for this person in this company.
+            'openIn' => app(OpenIn::class)->offers($file, $user),
             // The sharing trail is owner/admin reading: it names outside addresses.
             'events' => $shares->canShare($user, $file)
                 ? DB::table('file_share_events')->where('file_uuid', (string) $file->uuid)->orderByDesc('id')->limit(6)->get()
