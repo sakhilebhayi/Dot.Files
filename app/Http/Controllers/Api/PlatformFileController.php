@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\File;
 use App\Models\Obj;
 use App\Models\Team;
+use App\Services\Connect\PlatformFiling;
 use App\Services\Ecosystem\PlatformRequest;
 use App\Services\Ecosystem\ReplayGuard;
 use App\Services\FileVersions;
@@ -15,7 +16,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Str;
 
 /**
  * The platform file API (R-25 Phase 3): other Dot platforms store and fetch business files
@@ -29,11 +29,9 @@ use Illuminate\Support\Str;
  */
 class PlatformFileController extends Controller
 {
-    /** Same formats the workspace upload accepts. */
-    private const EXTENSIONS = ['pdf', 'csv', 'txt', 'text', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx',
-        'jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'zip', 'tar', 'gz', 'mp4', 'mp3', 'mov', 'avi'];
+    private const MAX_BYTES = PlatformFiling::MAX_BYTES;
 
-    private const MAX_BYTES = 25 * 1024 * 1024;
+    public function __construct(private PlatformFiling $filing) {}
 
     public function store(Request $request): JsonResponse
     {
@@ -49,51 +47,13 @@ class PlatformFileController extends Controller
         }
 
         $name = $this->cleanName($input['name']);
-        $extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
-
-        if ($name === '' || ! in_array($extension, self::EXTENSIONS, true)) {
-            return response()->json(['error' => 'unsupported_format'], 422);
-        }
-
         $binary = base64_decode($input['content_b64'], true);
 
-        if ($binary === false || $binary === '') {
-            return response()->json(['error' => 'invalid_content'], 422);
+        if ($refusal = $this->filing->refusal($name, $binary)) {
+            return response()->json(['error' => $refusal], $refusal === 'too_large' ? 413 : 422);
         }
 
-        if (strlen($binary) > self::MAX_BYTES) {
-            return response()->json(['error' => 'too_large'], 413);
-        }
-
-        // The stored mime is what the bytes actually are, not what the caller claims.
-        $sniffed = (string) (new \finfo(FILEINFO_MIME_TYPE))->buffer($binary);
-        $mime = $sniffed !== '' ? $sniffed : ($input['mime'] ?? null);
-
-        Storage::disk('local')->put($path = 'files/'.Str::random(40), $binary);
-
-        // EA-2: the file row, its folder and its place in the tree are written together; if any of it fails, the
-        // stored content is removed again, so nothing is left that no row points at (or a row with no place in the tree).
-        try {
-            $file = DB::transaction(function () use ($team, $platform, $name, $binary, $mime, $path, $input) {
-                $file = $team->files()->create([
-                    'name' => $name,
-                    'size' => strlen($binary),
-                    'mime' => $mime,
-                    'path' => $path,
-                ]);
-                $file->forceFill(['origin_platform' => $platform])->saveQuietly();
-
-                $obj = $team->objects()->make(['parent_id' => $this->platformFolder($team, $platform, $input['folder'] ?? null)->id]);
-                $obj->objectable()->associate($file);
-                $obj->save();
-
-                return $file;
-            });
-        } catch (\Throwable $e) {
-            Storage::disk('local')->delete($path);
-
-            throw $e;
-        }
+        $file = $this->filing->store($team, $platform, $name, (string) $binary, $input['mime'] ?? null, $input['folder'] ?? null);
 
         $this->record($platform, $team, (string) $file->uuid, 'stored');
 
@@ -299,32 +259,6 @@ class PlatformFileController extends Controller
         return $file === null || $file->isTrashed() ? null : $file;
     }
 
-    /** The folder this platform files into, created at the company's root on first use. */
-    private function platformFolder(Team $team, string $platform, ?string $folderName): Obj
-    {
-        $name = $this->cleanName($folderName ?? '') ?: (string) (config("ecosystem.platforms.{$platform}.name") ?: ucfirst($platform));
-        $root = $team->objects()->withoutGlobalScope('team')->whereNull('parent_id')->firstOrFail();
-
-        $existing = Obj::withoutGlobalScopes()
-            ->where('team_id', $team->id)
-            ->where('parent_id', $root->id)
-            ->where('objectable_type', 'folder')
-            ->whereNull('trashed_at')
-            ->with('objectable')
-            ->get()
-            ->first(fn (Obj $o) => $o->objectable?->name === $name);
-
-        if ($existing) {
-            return $existing;
-        }
-
-        $obj = $team->objects()->make(['parent_id' => $root->id]);
-        $obj->objectable()->associate($team->folders()->create(['name' => $name]));
-        $obj->save();
-
-        return $obj;
-    }
-
     private function shape(File $file): array
     {
         return [
@@ -351,8 +285,6 @@ class PlatformFileController extends Controller
 
     private function cleanName(string $name): string
     {
-        $name = basename(trim(str_replace(["\0", '\\'], '', $name)));
-
-        return mb_substr($name, 0, 255);
+        return $this->filing->cleanName($name);
     }
 }

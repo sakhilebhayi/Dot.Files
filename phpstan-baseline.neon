@@ -4,13 +4,13 @@ parameters:
 			message: '#^Access to an undefined property App\\Models\\Obj\:\:\$objectable\.$#'
 			identifier: property.notFound
 			count: 1
-			path: app/Http/Controllers/Api/PlatformFileController.php
+			path: app/Services/Connect/PlatformFiling.php
 
 		-
 			message: '#^Relation ''objectable'' is not found in App\\Models\\Obj model\.$#'
 			identifier: larastan.relationExistence
 			count: 1
-			path: app/Http/Controllers/Api/PlatformFileController.php
+			path: app/Services/Connect/PlatformFiling.php
 
 		-
 			message: '#^Access to an undefined property Laravel\\Sanctum\\PersonalAccessToken\:\:\$expires_at\.$#'

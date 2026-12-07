@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\File;
+use App\Models\FileLink;
 use App\Models\Obj;
 use App\Models\Team;
 use App\Services\FileShareService;
@@ -73,6 +74,8 @@ class FileOpenController extends Controller
             'excerpt' => $excerpt,
             // The append-only content trail (R-28): who changed what, when, from where.
             'versions' => app(FileVersions::class)->trail($file),
+            // R-81: records in other Dot platforms that use this document (they hold its reference, never a copy).
+            'usedIn' => FileLink::query()->where('file_id', $file->id)->orderBy('platform')->orderBy('id')->get(),
             // The sharing trail is owner/admin reading: it names outside addresses.
             'events' => $shares->canShare($user, $file)
                 ? DB::table('file_share_events')->where('file_uuid', (string) $file->uuid)->orderByDesc('id')->limit(6)->get()

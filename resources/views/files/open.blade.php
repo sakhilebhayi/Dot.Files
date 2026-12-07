@@ -76,6 +76,29 @@
             </div>
         </article>
 
+        {{-- Used in (R-81): records in other Dot platforms that reference this document. They hold the reference only,
+             so ending access here ends it there too. Shown only when something uses it. --}}
+        @if ($usedIn->isNotEmpty())
+            <section class="fx-panel p-5" aria-label="{{ __('Used in') }}">
+                <h2 class="font-bold">{{ __('Used in') }}</h2>
+                <p class="mt-1 text-sm" style="color: var(--ink-soft);">
+                    {{ __('Records in other Dot platforms that use this document. Each one points here, so there is one copy and one set of permissions.') }}
+                </p>
+                <div class="mt-3">
+                    @foreach ($usedIn as $link)
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 border-t" style="border-color: var(--line);">
+                            <div class="min-w-0 flex-grow">
+                                <p class="text-sm font-medium break-words">{{ $link->label }}</p>
+                                <p class="text-xs" style="color: var(--ink-soft); font-variant-numeric: tabular-nums;">
+                                    {{ $link->platformLabel() }} · {{ $link->recordTypeLabel() }} · {{ __('since') }} {{ $link->created_at->format('j M Y') }}
+                                </p>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
         {{-- Version history (R-28): the append-only content trail. --}}
         <section class="fx-panel p-5" aria-label="{{ __('Version history') }}" x-data="{ replacing: false }">
             <div class="flex flex-wrap items-center gap-3">
