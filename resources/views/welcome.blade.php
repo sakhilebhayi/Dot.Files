@@ -3,8 +3,8 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>Dot.Files — One folder tree for your whole team</title>
-        <meta name="description" content="Every file your team owns, in one recursive folder tree. Upload, browse, search, rename, and download — through a single fast, team-scoped view.">
+        <title>Dot.Files: your company's filing room</title>
+        <meta name="description" content="One secure place for your company's files. Upload, organise, find and preview them, keep every version, and share with approval.">
 
         <!-- Favicon -->
         <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon-32x32.png') }}">
@@ -145,7 +145,7 @@
             <div class="relative z-10 max-w-[1400px] mx-auto px-5 sm:px-8 pt-32 pb-16 sm:pb-20 w-full">
                 <div class="max-w-2xl reveal" data-reveal>
                     <p class="font-mono text-xs tracking-[0.18em] uppercase text-[var(--mint-deep)] mb-6">
-                        Team file storage &amp; management
+                        Company file storage
                     </p>
 
                     <h1 class="font-display font-semibold text-4xl sm:text-5xl lg:text-6xl leading-[1.05] tracking-tight text-[var(--ink)] mb-6">
@@ -153,7 +153,7 @@
                     </h1>
 
                     <p class="text-lg text-[var(--ink-soft)] leading-relaxed max-w-xl mb-10">
-                        Every team gets one recursive folder tree the moment it's created. Upload, browse, search, rename, and download — through a single fast view, scoped to the people who are actually on your team.
+                        One secure place for your company's files. Find and preview them, keep every version, and share only with an owner's approval.
                     </p>
 
                     @guest
@@ -172,13 +172,13 @@
             <!-- Capability strip -->
             <div class="relative z-10 w-full border-t border-[var(--line)] bg-[var(--paper-soft)]">
                 <div class="max-w-[1400px] mx-auto px-5 sm:px-8 py-4 flex flex-wrap gap-x-8 gap-y-2 font-mono text-[11px] tracking-[0.14em] uppercase text-[var(--ink-soft)]">
-                    <span>Recursive folders</span>
+                    <span>Folders</span>
                     <span class="text-[var(--gold)]">·</span>
-                    <span>Full-text search</span>
+                    <span>Search</span>
                     <span class="text-[var(--gold)]">·</span>
-                    <span>Drag &amp; drop upload</span>
+                    <span>Previews and versions</span>
                     <span class="text-[var(--gold)]">·</span>
-                    <span>Policy-gated downloads</span>
+                    <span>Sharing with approval</span>
                 </div>
             </div>
         </section>
@@ -189,19 +189,19 @@
                 <div class="max-w-xl mb-16 reveal" data-reveal>
                     <p class="font-mono text-xs tracking-[0.18em] uppercase text-[var(--mint-deep)] mb-4">What it does</p>
                     <h2 class="font-display font-semibold text-3xl sm:text-4xl text-[var(--ink)] leading-tight">
-                        Everything the file browser handles, in one place
+                        What you can do with your files
                     </h2>
                 </div>
 
                 <div class="grid md:grid-cols-2 border-t border-[var(--line)]">
                     @php
                         $features = [
-                            ['tag' => 'Browse', 'title' => 'One tree per team', 'body' => 'Files and folders both hang off a single recursive tree. Every team gets its own root folder automatically, the moment the team is created.'],
-                            ['tag' => 'Upload', 'title' => 'Drag-and-drop upload', 'body' => 'A FilePond-driven widget streams uploads straight in, with live progress, no page reloads — the file browser updates in place.'],
-                            ['tag' => 'Search', 'title' => 'Full-text search', 'body' => 'Search by file name or folder path, powered by Laravel Scout, filtered to your team so you only ever see what your team owns.'],
-                            ['tag' => 'Organize', 'title' => 'Rename &amp; folder structure', 'body' => 'Create folders, rename files and folders in place, and navigate breadcrumbs back up the tree exactly the way you left it.'],
-                            ['tag' => 'Download', 'title' => 'Policy-gated downloads', 'body' => 'Every download is checked against team membership before a single byte is returned — no file ID gives access on its own.'],
-                            ['tag' => 'Access', 'title' => 'One sign-on for the ecosystem', 'body' => 'A one-time token handoff from the Dot hub logs you straight into your files — no separate password to keep track of.'],
+                            ['tag' => 'Organise', 'title' => 'Folders that fit your business', 'body' => 'Every company starts with its own filing room. Make folders, rename files and folders, and pin the files you use most.'],
+                            ['tag' => 'Upload', 'title' => 'Drag files in', 'body' => 'Drop files onto the page and watch them arrive. The list updates as each one finishes.'],
+                            ['tag' => 'Find', 'title' => 'Search by name', 'body' => 'Type part of a file or folder name and go straight to it. You only ever see what your own company holds.'],
+                            ['tag' => 'Preview', 'title' => 'See it before you open it', 'body' => 'Files show a small picture of what is inside, and images and text files open on the page without a download.'],
+                            ['tag' => 'Versions', 'title' => 'Every version kept', 'body' => 'Replace a file and the earlier one stays in its history. Download any version, or bring one back.'],
+                            ['tag' => 'Share', 'title' => 'Sharing with approval', 'body' => 'Share a file with a named person outside your company. Members ask, and an owner or administrator approves, sets an end date, and can take it back.'],
                         ];
                     @endphp
                     @foreach ($features as $i => $f)
@@ -220,24 +220,24 @@
             <div class="max-w-[1400px] mx-auto">
                 <div class="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-12 lg:gap-20">
                     <div class="reveal" data-reveal>
-                        <p class="font-mono text-xs tracking-[0.18em] uppercase text-[var(--mint-text)] mb-4">Built for the team</p>
+                        <p class="font-mono text-xs tracking-[0.18em] uppercase text-[var(--mint-text)] mb-4">Safe by default</p>
                         <h2 class="font-display font-semibold text-3xl sm:text-4xl text-[var(--ink)] leading-tight mb-5">
-                            One shared tree, scoped to who's actually on the team
+                            Built so the right people see the right files
                         </h2>
                         <p class="text-[var(--ink-soft)] leading-relaxed max-w-sm">
-                            Sign in through the ecosystem, land straight in your team's folder tree. Nothing to install, nothing to configure.
+                            Sign in with your InfoDot account and you are in your company's files. Nothing to install and nothing to set up.
                         </p>
                     </div>
 
                     <div class="grid sm:grid-cols-2 gap-x-10">
                         @php
                             $capabilities = [
-                                ['title' => 'Team-scoped by default', 'body' => 'Files, folders, and every query on them are scoped to your current team automatically — no accidental cross-team reads.'],
-                                ['title' => 'Single-view file browser', 'body' => 'One Livewire component drives browsing, search, upload, rename, and delete — no page reloads between actions.'],
-                                ['title' => 'Shared ecosystem database', 'body' => 'Runs on the same PostgreSQL instance as the rest of the Dot ecosystem, with its own team-scoped tables.'],
-                                ['title' => 'Ecosystem single sign-on', 'body' => 'A one-time, expiring token handoff from the Dot hub authenticates you — no separate Dot.Files password.'],
-                                ['title' => 'Straightforward by design', 'body' => 'No previews, no version history, no per-file sharing yet — a deliberately thin, fast file tree, not a full document suite.'],
-                                ['title' => 'Download, gated every time', 'body' => 'Every file download passes a policy check against your team membership before any bytes are served.'],
+                                ['title' => 'Your company only', 'body' => 'Files and folders belong to one company. People in another company never see them unless a file is shared with them by name.'],
+                                ['title' => 'Checked every time', 'body' => 'Every open, preview and download checks that you are allowed to see that file. A link on its own opens nothing.'],
+                                ['title' => 'A trash that waits', 'body' => 'Deleted files go to the trash first, where they can be put back for 30 days.'],
+                                ['title' => 'One sign-in', 'body' => 'You sign in with your InfoDot account. There is no separate Dot.Files password to remember.'],
+                                ['title' => 'Owners stay in control', 'body' => 'Sharing requests wait for an owner or administrator, and nothing is shared until one of them says yes.'],
+                                ['title' => 'Your own data', 'body' => 'You can download a copy of what Dot.Files holds about you from your profile.'],
                             ];
                         @endphp
                         @foreach ($capabilities as $c)
@@ -259,10 +259,10 @@
 
             <div class="relative z-10 max-w-2xl mx-auto text-center reveal" data-reveal>
                 <h2 class="font-display font-semibold text-3xl sm:text-4xl text-[var(--paper)] leading-tight mb-5">
-                    Your team's files belong in one place, not six
+                    Your company's files belong in one place
                 </h2>
                 <p class="text-[#c9c6ba] leading-relaxed mb-10 max-w-lg mx-auto">
-                    Create your team's folder tree in a moment. No hardware, no migration project, no separate password to remember.
+                    Open your company's filing room in a moment. No hardware, no moving project and no extra password.
                 </p>
 
                 @guest
@@ -292,7 +292,7 @@
                     <a href="{{ route('terms.show') }}" class="inline-flex items-center min-h-[44px] px-2 hover:text-[var(--ink)] transition-colors">Terms</a>
                 </div>
                 <p class="font-mono text-xs tracking-wide text-[var(--ink-soft)]">
-                    &copy; {{ date('Y') }} Dot.Files. Team file storage and management.
+                    &copy; {{ date('Y') }} Dot.Files. Company file storage.
                 </p>
             </div>
         </footer>

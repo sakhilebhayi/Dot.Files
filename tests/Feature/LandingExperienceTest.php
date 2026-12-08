@@ -239,4 +239,17 @@ class LandingExperienceTest extends TestCase
 
         $this->assertSame([], array_values(array_diff(array_keys(config('ecosystem.platforms')), $current)));
     }
+
+    /** FILES-01, FILES-02, FILES-04 (ecosystem audit): the front page described an older product, in developer words. */
+    public function test_the_front_page_describes_the_product_as_it_is_in_plain_words(): void
+    {
+        $response = $this->get('/')->assertOk();
+
+        foreach (['Every version kept', 'Sharing with approval', 'See it before you open it', 'put back for 30 days', 'InfoDot account'] as $said) {
+            $response->assertSee($said);
+        }
+        foreach (['No previews', 'FilePond', 'Laravel Scout', 'Livewire component', 'PostgreSQL', 'ecursive folder', 'Policy-gated', 'token handoff'] as $gone) {
+            $response->assertDontSee($gone);
+        }
+    }
 }
