@@ -18,5 +18,8 @@ return [
     // Dot.Files sends its mail during or right after the request that causes it (no queue worker, no scheduled
     // sender), so nothing here is needed for delivery. The 30-day trash purge is not cron work either: it runs
     // from the app itself, rate-limited per company (App\Services\TrashPurge, EA-3).
-    'essential' => [],
+    'essential' => [
+        // Digital office, O5: tells each company's InfoDot office what waits on its approvals desk (it notifies the people there).
+        'files:report-activity',
+    ],
 ];
