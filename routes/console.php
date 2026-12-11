@@ -22,3 +22,5 @@ Artisan::command('inspire', function () {
 // R-27: the trash empties itself of records older than the 30-day holding window. Paused by the owner's cron order
 // (config/dot_cron.php) while only email work runs; the app also purges opportunistically (App\Services\TrashPurge).
 Schedule::command('files:purge-trash')->dailyAt('03:40');
+// Digital office, O5: share requests and activity to review, sent to each company's InfoDot office every hour.
+Schedule::command('files:report-activity')->hourlyAt(27)->withoutOverlapping(30)->onOneServer();
