@@ -44,6 +44,9 @@
                     <button type="button" class="fx-btn fx-arrival-action" wire:click="$set('creatingNewFolder', true)">
                         <x-fx.icon name="folder" /> {{ __('New folder') }}
                     </button>
+                    <button type="button" class="fx-btn fx-arrival-action" wire:click="offerFolderTemplate('business-records')">
+                        <x-fx.icon name="folder" /> {{ __('Set up the business records folders') }}
+                    </button>
                 </div>
                 @if ($keepWayback)
                     <p class="fx-wayback">
@@ -126,6 +129,47 @@
 
                 @if ($shareNotice)
                     <div class="fx-note fx-note--good" role="status">{{ $shareNotice }}</div>
+                @endif
+
+                @if ($folderTemplateNotice)
+                    <div class="fx-note fx-note--good" role="status">{{ $folderTemplateNotice }}</div>
+                @endif
+
+                @if ($offer = $this->offeredFolderTemplate)
+                    {{-- Connected template library: a ready-made folder tree, offered and listed in full. Nothing is made until the button. --}}
+                    <section class="fx-panel fx-tree" aria-labelledby="fx-tree-title" data-folder-template="{{ $offer['key'] }}">
+                        <header class="fx-tree-head">
+                            <h2 id="fx-tree-title" class="font-bold">{{ __('Set up the :name folders', ['name' => mb_strtolower($offer['name'])]) }}</h2>
+                            <p class="fx-tree-copy">{{ $offer['description'] }}</p>
+                        </header>
+                        <ul class="fx-tree-list" aria-label="{{ __(':count folders', ['count' => $offer['count']]) }}">
+                            @foreach ($offer['folders'] as $folder)
+                                <li>
+                                    <span class="fx-tree-name"><x-fx.icon name="folder" /> {{ $folder['name'] }}</span>
+                                    <span class="fx-tree-about">{{ $folder['about'] }}</span>
+                                    @if ($folder['children'])
+                                        <ul>
+                                            @foreach ($folder['children'] as $child)
+                                                <li class="fx-tree-name"><x-fx.icon name="folder" /> {{ $child }}</li>
+                                            @endforeach
+                                        </ul>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ul>
+                        <p class="fx-tree-small">
+                            {{ __(':count folders inside :folder. A folder that is already here under the same name is kept as it is, with what is in it. Everyone in :company who uses Dot.Files can open these folders, so keep payslips and medical notes where only the right people can see them.', ['count' => $offer['count'], 'folder' => $object->objectable?->name ?? __('this folder'), 'company' => $this->currentTeam?->name ?? __('the company')]) }}
+                            @if ($offer['standard']['notice'])
+                                {{ $offer['standard']['notice'] }}
+                            @endif
+                        </p>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" class="fx-btn fx-btn--oxide" wire:click="makeFolderTemplate" wire:loading.attr="disabled" wire:target="makeFolderTemplate">
+                                {{ __('Make these :count folders', ['count' => $offer['count']]) }}
+                            </button>
+                            <button type="button" class="fx-btn" wire:click="dismissFolderTemplate">{{ __('Not now') }}</button>
+                        </div>
+                    </section>
                 @endif
 
                 @if ($creatingNewFolder)

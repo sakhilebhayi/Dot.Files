@@ -23,6 +23,9 @@ class EcosystemAuthController extends Controller
 {
     private const OBJECT_LINK = '#^/o/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$#i';
 
+    /** An InfoDot process step offering a folder template: /files?template=key, nothing else (connected template library). */
+    private const TEMPLATE_LINK = '#^/files\?template=[a-z0-9]+(?:-[a-z0-9]+)*$#';
+
     /** A GET (an old link with the token in the URL) is not honoured: the token is never read. */
     public function legacy(): RedirectResponse
     {
@@ -148,11 +151,11 @@ class EcosystemAuthController extends Controller
                 : $request->session()->put(RedeemedCompanies::PERSONAL_SESSION_KEY, $personalEntitled);
         }
 
-        // A deep link from InfoDot names the object to open. Only our own /o/{uuid} shape is
-        // honoured, so this can never be turned into an open redirect.
+        // A deep link from InfoDot names the object to open, or a folder template to offer. Only our own /o/{uuid} and
+        // /files?template=key shapes are honoured, so this can never be turned into an open redirect.
         $redirect = $request->post('redirect');
 
-        if (is_string($redirect) && preg_match(self::OBJECT_LINK, $redirect)) {
+        if (is_string($redirect) && (preg_match(self::OBJECT_LINK, $redirect) || preg_match(self::TEMPLATE_LINK, $redirect))) {
             return redirect($redirect);
         }
 

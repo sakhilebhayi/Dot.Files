@@ -13,6 +13,8 @@ use App\Models\Obj;
 use App\Models\Team;
 use App\Models\User;
 use App\Services\FileShareService;
+use App\Services\FolderTree;
+use App\Support\FolderTemplates;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +29,7 @@ use Livewire\WithFileUploads;
  * @property-read Team|null $currentTeam
  * @property-read array<string, int> $stats
  * @property-read bool $isFirstRun
+ * @property-read array<string, mixed>|null $offeredFolderTemplate
  * @property-read int $pendingShares
  * @property-read Collection<int, Obj> $results
  * @property-read Collection<int, Obj> $visibleResults
@@ -54,6 +57,12 @@ class FileBrowser extends Component
     public $newFolderState = [
         'name' => '',
     ];
+
+    /** The folder template on offer (connected template library): from ?template= on arrival, or the first-run offer. */
+    public string $folderTemplate = '';
+
+    /** What making the template did, said once after the click. */
+    public ?string $folderTemplateNotice = null;
 
     /**
      * FileController::index() already redirects to teams.create when the
@@ -146,6 +155,56 @@ class FileBrowser extends Component
         if (($q = trim((string) request('search'))) !== '') {
             $this->query = $q;
         }
+
+        // An InfoDot process step links here with ?template=key. It only offers the tree; nothing is made until the click.
+        $this->folderTemplate = FolderTemplates::find((string) request('template')) !== null ? (string) request('template') : '';
+    }
+
+    /** The folder template being offered, or null. */
+    public function getOfferedFolderTemplateProperty(): ?array
+    {
+        return FolderTemplates::find($this->folderTemplate);
+    }
+
+    public function offerFolderTemplate(string $key): void
+    {
+        $this->folderTemplate = FolderTemplates::find($key) !== null ? $key : '';
+        $this->folderTemplateNotice = null;
+    }
+
+    public function dismissFolderTemplate(): void
+    {
+        $this->folderTemplate = '';
+    }
+
+    /**
+     * Lay the offered folder tree down inside the open folder, with the same guard as createFolder: this company's live
+     * folder, re-read now. Folders that already exist under the same name are used as they are.
+     */
+    public function makeFolderTemplate(FolderTree $tree): void
+    {
+        $team = $this->resolveCurrentTeam();
+
+        if (! $team) {
+            abort(403, 'No active team selected.');
+        }
+
+        $template = FolderTemplates::find($this->folderTemplate);
+
+        if ($template === null) {
+            $this->folderTemplate = '';
+
+            return;
+        }
+
+        $made = $tree->make($team, $this->liveFolder($team), $template['folders']);
+
+        $this->folderTemplate = '';
+        $this->folderTemplateNotice = $made['created'] === 0
+            ? __('All :count folders were already here, so nothing was added.', ['count' => $template['count']])
+            : trans_choice('{1} Added 1 folder.|[2,*] Added :count folders.', $made['created'], ['count' => $made['created']])
+                .($made['reused'] > 0 ? ' '.trans_choice('{1} 1 was already here and was kept as it is.|[2,*] :count were already here and were kept as they are.', $made['reused'], ['count' => $made['reused']]) : '');
+        $this->object = $this->object->fresh();
     }
 
     public function setView(string $view): void
@@ -179,6 +238,7 @@ class FileBrowser extends Component
         // EA-2: "New folder" on the first-run screen opens the ordinary workspace, where the folder form lives.
         return empty($this->query)
             && ! $this->creatingNewFolder
+            && $this->folderTemplate === ''
             && $this->object->parent_id === null
             && ! Obj::whereNotNull('parent_id')->exists();
     }
