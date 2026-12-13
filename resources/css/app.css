@@ -1146,6 +1146,57 @@ body {
     border-top: 1px solid var(--line-strong);
 }
 
+.fx-tree {
+    display: grid;
+    gap: var(--s3);
+    padding: var(--s3) var(--s4);
+    margin: var(--s2) 0;
+}
+
+.fx-tree-copy,
+.fx-tree-small {
+    color: var(--ink-soft);
+    max-width: 68ch;
+}
+
+.fx-tree-small {
+    font-size: 13px;
+}
+
+.fx-tree-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: var(--s3) var(--s4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fx-tree-list ul {
+    margin: 0.35rem 0 0;
+    padding: 0 0 0 1.1rem;
+    list-style: none;
+    border-left: 1px solid var(--line);
+}
+
+.fx-tree-name {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: 600;
+}
+
+.fx-tree-list ul .fx-tree-name {
+    font-weight: 400;
+    padding: 0.1rem 0;
+}
+
+.fx-tree-about {
+    display: block;
+    font-size: 13px;
+    color: var(--ink-soft);
+}
+
 .fx-newfolder {
     display: flex;
     flex-wrap: wrap;

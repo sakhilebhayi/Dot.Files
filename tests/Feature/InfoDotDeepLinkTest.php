@@ -185,8 +185,11 @@ class InfoDotDeepLinkTest extends TestCase
         };
 
         $go('/o/'.$uuid)->assertRedirect('/o/'.$uuid);
+        // A process step offering a folder template (connected template library).
+        $go('/files?template=business-records')->assertRedirect('/files?template=business-records');
 
-        foreach (['https://evil.example/x', '//evil.example/x', '/files', '/o/'.$uuid.'/../../admin', '/o/zzz'] as $bad) {
+        foreach (['https://evil.example/x', '//evil.example/x', '/files', '/o/'.$uuid.'/../../admin', '/o/zzz',
+            '/files?template=Business_Records', '/files?template=a&uuid=x', '/files?template=a/../b', '/files?template=', '/files?search=x'] as $bad) {
             $go($bad)->assertRedirect(route('files'));
         }
     }

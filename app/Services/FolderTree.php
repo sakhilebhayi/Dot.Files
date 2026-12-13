@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Folder;
+use App\Models\Obj;
+use App\Models\Team;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Lays down a folder template (App\Support\FolderTemplates) inside one live folder of one company, in one transaction.
+ * A live folder of the same name (ignoring case) already under the same parent is used as it is, so making a template
+ * twice, or over a tree the company started by hand, adds only what is missing. Nothing is moved, renamed or deleted,
+ * and a folder in the trash is never brought back.
+ */
+final class FolderTree
+{
+    /**
+     * @param  list<array{name: string, children: list<string>}>  $folders
+     * @return array{created: int, reused: int}
+     */
+    public function make(Team $team, Obj $parent, array $folders): array
+    {
+        return DB::transaction(function () use ($team, $parent, $folders): array {
+            $counts = ['created' => 0, 'reused' => 0];
+
+            foreach ($folders as $folder) {
+                $top = $this->folderIn($team, $parent, $folder['name'], $counts);
+
+                foreach ($folder['children'] as $child) {
+                    $this->folderIn($team, $top, $child, $counts);
+                }
+            }
+
+            return $counts;
+        });
+    }
+
+    /** @param  array{created: int, reused: int}  $counts */
+    private function folderIn(Team $team, Obj $parent, string $name, array &$counts): Obj
+    {
+        $existing = Obj::withoutGlobalScopes()
+            ->where('team_id', $team->id)
+            ->where('parent_id', $parent->id)
+            ->where('objectable_type', 'folder')
+            ->whereNull('trashed_at')
+            ->whereIn('objectable_id', Folder::withoutGlobalScopes()->where('team_id', $team->id)->whereRaw('lower(name) = ?', [mb_strtolower($name)])->select('id'))
+            ->orderBy('id')
+            ->first();
+
+        if ($existing !== null) {
+            $counts['reused']++;
+
+            return $existing;
+        }
+
+        // The same two writes as FileBrowser::createFolder: the folder row, then its place in the tree.
+        $object = $team->objects()->make(['parent_id' => $parent->id]);
+        $object->objectable()->associate($team->folders()->create(['name' => $name]));
+        $object->save();
+        $counts['created']++;
+
+        return $object;
+    }
+}
