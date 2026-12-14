@@ -309,4 +309,12 @@ class R52HeaderTypographyTest extends TestCase
         $shared = (string) file_get_contents(public_path('dot-ui/css/dot-header.css'));
         $this->assertStringContainsString('grid-template-columns: minmax(0, 1fr) minmax(280px, var(--dh-search-w)) minmax(0, 1fr)', $shared, 'search centred by the grid');
     }
+
+    public function test_a_short_breadcrumb_name_gets_its_tap_area_without_a_wider_gap(): void
+    {
+        $css = (string) file_get_contents(resource_path('css/app.css'));
+
+        $this->assertMatchesRegularExpression('/\.fx-crumbs a::before \{[^}]*width: max\(100%, 44px\);[^}]*height: max\(100%, 44px\);/', $css, 'the 44px tap area is an invisible layer');
+        $this->assertDoesNotMatchRegularExpression('/\.fx-crumbs a,\s*\.fx-wayback a \{[^}]*min-width/', $css, 'the link box itself is not widened, so every gap before a slash is the same');
+    }
 }

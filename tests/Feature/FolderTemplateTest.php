@@ -194,6 +194,56 @@ class FolderTemplateTest extends TestCase
         $this->browser()->call('offerFolderTemplate', 'nope')->assertSet('folderTemplate', '');
     }
 
+    public function test_the_link_says_when_the_folders_are_already_here(): void
+    {
+        $this->browser(query: ['template' => 'business-records'])->call('makeFolderTemplate');
+
+        $this->browser(query: ['template' => 'business-records'])
+            ->assertSee('All 16 folders are already here')
+            ->assertDontSee('Make these 16 folders')
+            ->assertSee('Close');
+    }
+
+    public function test_the_link_offers_only_the_missing_folders_over_a_started_tree(): void
+    {
+        $tax = $this->folder($this->acme, 'Tax');
+        $this->folder($this->acme, 'VAT', $tax);
+        $before = Obj::withoutGlobalScopes()->count();
+
+        $this->browser(query: ['template' => 'business-records'])
+            ->assertSee('Add the 14 missing folders')
+            ->assertDontSee('Make these 16 folders');
+
+        $this->assertSame($before, Obj::withoutGlobalScopes()->count(), 'counting what is missing makes nothing');
+    }
+
+    public function test_a_folder_row_counts_folders_and_documents_apart(): void
+    {
+        $money = $this->folder($this->acme, 'Money');
+        $this->folder($this->acme, 'Bank statements', $money);
+        $this->folder($this->acme, 'Invoices', $money);
+        $object = $this->acme->objects()->make(['parent_id' => $money->id]);
+        $object->objectable()->associate($this->acme->files()->create(['name' => 'March.pdf', 'size' => 10, 'path' => 'files/march.pdf']));
+        $object->save();
+        $this->folder($this->acme, 'Empty one');
+
+        $this->browser()
+            ->assertSee('Folder, 2 folders, 1 document')
+            ->assertSee('Folder, empty')
+            ->assertDontSee('3 records');
+    }
+
+    public function test_the_service_counts_what_is_missing_without_making_anything(): void
+    {
+        $this->folder($this->acme, 'A');
+        $before = Obj::withoutGlobalScopes()->count();
+
+        $missing = app(FolderTree::class)->missing($this->acme, $this->root, [['name' => 'a', 'children' => ['B']], ['name' => 'C', 'children' => ['D']]]);
+
+        $this->assertSame(3, $missing);
+        $this->assertSame($before, Obj::withoutGlobalScopes()->count());
+    }
+
     public function test_the_service_runs_in_one_transaction_and_reports_counts(): void
     {
         $made = app(FolderTree::class)->make($this->acme, $this->root, [['name' => 'A', 'children' => ['B', 'b']]]);

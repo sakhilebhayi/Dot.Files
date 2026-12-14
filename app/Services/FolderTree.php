@@ -36,10 +36,40 @@ final class FolderTree
         });
     }
 
-    /** @param  array{created: int, reused: int}  $counts */
-    private function folderIn(Team $team, Obj $parent, string $name, array &$counts): Obj
+    /**
+     * How many of the template's folders are not yet inside the parent, by the same rule make() uses. Nothing is written.
+     *
+     * @param  list<array{name: string, children: list<string>}>  $folders
+     */
+    public function missing(Team $team, Obj $parent, array $folders): int
     {
-        $existing = Obj::withoutGlobalScopes()
+        $missing = 0;
+
+        foreach ($folders as $folder) {
+            $top = $this->existingIn($team, $parent, $folder['name']);
+
+            if ($top === null) {
+                $missing += 1 + count(array_unique(array_map('mb_strtolower', $folder['children'])));
+
+                continue;
+            }
+
+            $seen = [];
+            foreach ($folder['children'] as $child) {
+                $key = mb_strtolower($child);
+                if (! isset($seen[$key]) && $this->existingIn($team, $top, $child) === null) {
+                    $missing++;
+                }
+                $seen[$key] = true;
+            }
+        }
+
+        return $missing;
+    }
+
+    private function existingIn(Team $team, Obj $parent, string $name): ?Obj
+    {
+        return Obj::withoutGlobalScopes()
             ->where('team_id', $team->id)
             ->where('parent_id', $parent->id)
             ->where('objectable_type', 'folder')
@@ -47,6 +77,12 @@ final class FolderTree
             ->whereIn('objectable_id', Folder::withoutGlobalScopes()->where('team_id', $team->id)->whereRaw('lower(name) = ?', [mb_strtolower($name)])->select('id'))
             ->orderBy('id')
             ->first();
+    }
+
+    /** @param  array{created: int, reused: int}  $counts */
+    private function folderIn(Team $team, Obj $parent, string $name, array &$counts): Obj
+    {
+        $existing = $this->existingIn($team, $parent, $name);
 
         if ($existing !== null) {
             $counts['reused']++;
