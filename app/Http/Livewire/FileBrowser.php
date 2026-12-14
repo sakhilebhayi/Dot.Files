@@ -166,6 +166,15 @@ class FileBrowser extends Component
         return FolderTemplates::find($this->folderTemplate);
     }
 
+    /** How many of the offered template's folders are not yet in the open folder (the offer says so before the click). */
+    public function getFolderTemplateMissingProperty(): ?int
+    {
+        $template = $this->offeredFolderTemplate;
+        $team = $this->resolveCurrentTeam();
+
+        return $template === null || ! $team ? null : app(FolderTree::class)->missing($team, $this->object, $template['folders']);
+    }
+
     public function offerFolderTemplate(string $key): void
     {
         $this->folderTemplate = FolderTemplates::find($key) !== null ? $key : '';
@@ -764,7 +773,12 @@ class FileBrowser extends Component
         return $map;
     }
 
-    /** Records inside each folder row listed (untrashed), one grouped query over team-scoped Obj rows. */
+    /**
+     * Folders and documents inside each folder row listed (untrashed), counted apart so a row never calls a subfolder a
+     * document; one grouped query over team-scoped Obj rows.
+     *
+     * @return array<int, array{folders: int, documents: int}>
+     */
     public function getFolderCountsProperty(): array
     {
         $ids = $this->results->where('objectable_type', 'folder')->pluck('id')->all();
@@ -773,9 +787,27 @@ class FileBrowser extends Component
             return [];
         }
 
-        return Obj::whereIn('parent_id', $ids)->whereNull('trashed_at')
-            ->selectRaw('parent_id, count(*) as n')->groupBy('parent_id')->pluck('n', 'parent_id')
-            ->map(fn ($n) => (int) $n)->all();
+        $counts = [];
+        Obj::whereIn('parent_id', $ids)->whereNull('trashed_at')
+            ->selectRaw('parent_id, objectable_type, count(*) as n')->groupBy('parent_id', 'objectable_type')->toBase()->get()
+            ->each(function ($row) use (&$counts): void {
+                $counts[(int) $row->parent_id] ??= ['folders' => 0, 'documents' => 0];
+                $counts[(int) $row->parent_id][$row->objectable_type === 'folder' ? 'folders' : 'documents'] = (int) $row->n;
+            });
+
+        return $counts;
+    }
+
+    /** What a folder row says it holds: "2 folders, 1 document", or "empty". */
+    public function folderSummary(int $id): string
+    {
+        $inside = $this->folderCounts[$id] ?? ['folders' => 0, 'documents' => 0];
+        $parts = array_filter([
+            $inside['folders'] ? trans_choice(':count folder|:count folders', $inside['folders'], ['count' => $inside['folders']]) : null,
+            $inside['documents'] ? trans_choice(':count document|:count documents', $inside['documents'], ['count' => $inside['documents']]) : null,
+        ]);
+
+        return $parts === [] ? __('empty') : implode(', ', $parts);
     }
 
     /** Names of whoever filed the listed documents (ids come from this company's own files). */

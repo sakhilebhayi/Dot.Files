@@ -1934,8 +1934,26 @@ body {
     .fx-wayback a {
         display: inline-flex;
         align-items: center;
-        min-width: 44px;
         min-height: 44px;
+    }
+
+    .fx-wayback a {
+        min-width: 44px;
+    }
+
+    /* A short folder name keeps a 44px tap area from an invisible layer, not a wider box, so every gap before a slash is the same. */
+    .fx-crumbs a {
+        position: relative;
+    }
+
+    .fx-crumbs a::before {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: max(100%, 44px);
+        height: max(100%, 44px);
+        transform: translate(-50%, -50%);
     }
 
     main button:not(.dsr-go):not([class*='fx-']),

@@ -136,6 +136,7 @@
                 @endif
 
                 @if ($offer = $this->offeredFolderTemplate)
+                    @php $missing = $this->folderTemplateMissing; @endphp
                     {{-- Connected template library: a ready-made folder tree, offered and listed in full. Nothing is made until the button. --}}
                     <section class="fx-panel fx-tree" aria-labelledby="fx-tree-title" data-folder-template="{{ $offer['key'] }}">
                         <header class="fx-tree-head">
@@ -164,10 +165,19 @@
                             @endif
                         </p>
                         <div class="flex flex-wrap items-center gap-2">
-                            <button type="button" class="fx-btn fx-btn--oxide" wire:click="makeFolderTemplate" wire:loading.attr="disabled" wire:target="makeFolderTemplate">
-                                {{ __('Make these :count folders', ['count' => $offer['count']]) }}
-                            </button>
-                            <button type="button" class="fx-btn" wire:click="dismissFolderTemplate">{{ __('Not now') }}</button>
+                            @if ($missing === 0)
+                                <p class="fx-note fx-note--good" role="status">{{ __('All :count folders are already here, so there is nothing to make.', ['count' => $offer['count']]) }}</p>
+                                <button type="button" class="fx-btn" wire:click="dismissFolderTemplate">{{ __('Close') }}</button>
+                            @else
+                                <button type="button" class="fx-btn fx-btn--oxide" wire:click="makeFolderTemplate" wire:loading.attr="disabled" wire:target="makeFolderTemplate">
+                                    @if ($missing !== null && $missing < $offer['count'])
+                                        {{ trans_choice('{1} Add the 1 missing folder|[2,*] Add the :count missing folders', $missing, ['count' => $missing]) }}
+                                    @else
+                                        {{ __('Make these :count folders', ['count' => $offer['count']]) }}
+                                    @endif
+                                </button>
+                                <button type="button" class="fx-btn" wire:click="dismissFolderTemplate">{{ __('Not now') }}</button>
+                            @endif
                         </div>
                     </section>
                 @endif
@@ -428,7 +438,7 @@
                                             <a href="{{ $link }}" class="fx-name">{{ $child->objectable->name }}</a>
                                             <span class="fx-line2">
                                                 @if ($isFolder)
-                                                    {{ __('Folder') }}, {{ trans_choice(':count record|:count records', $this->folderCounts[$child->id] ?? 0, ['count' => $this->folderCounts[$child->id] ?? 0]) }}
+                                                    {{ __('Folder') }}, {{ $this->folderSummary($child->id) }}
                                                 @else
                                                     {{ $file->kindLabel() }}@if ($file->infodot_reference), {{ $file->infodot_reference }}@endif@if ((int) $file->current_version > 1), {{ __('version :n', ['n' => $file->current_version]) }}@endif@if ($this->uploaderNames[$file->uploaded_by] ?? null) {{ __('by') }} {{ $this->uploaderNames[$file->uploaded_by] }}@endif@if ($file->originLabel()), {{ __('from') }} {{ $file->originLabel() }}@endif
                                                 @endif
