@@ -5755,16 +5755,16 @@
         },
         {
             "name": "symfony/console",
-            "version": "v7.4.24",
+            "version": "v7.4.27",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/console.git",
-                "reference": "542ec4ffb13541c31917ba720a2204f23c8e8d08"
+                "reference": "a5f72697a935ddf0a5ed58ce61f457a8a5c796e6"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/console/zipball/542ec4ffb13541c31917ba720a2204f23c8e8d08",
-                "reference": "542ec4ffb13541c31917ba720a2204f23c8e8d08",
+                "url": "https://api.github.com/repos/symfony/console/zipball/a5f72697a935ddf0a5ed58ce61f457a8a5c796e6",
+                "reference": "a5f72697a935ddf0a5ed58ce61f457a8a5c796e6",
                 "shasum": ""
             },
             "require": {
@@ -5829,7 +5829,7 @@
                 "terminal"
             ],
             "support": {
-                "source": "https://github.com/symfony/console/tree/v7.4.24"
+                "source": "https://github.com/symfony/console/tree/v7.4.27"
             },
             "funding": [
                 {
@@ -5849,7 +5849,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-24T15:38:27+00:00"
+            "time": "2026-12-15T12:39:00+00:00"
         },
         {
             "name": "symfony/css-selector",
@@ -9513,16 +9513,16 @@
         },
         {
             "name": "filp/whoops",
-            "version": "2.19.4",
+            "version": "2.19.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/filp/whoops.git",
-                "reference": "288a6cf33ce1fc97118b5e04e8c9ab0b59d261fb"
+                "reference": "02574d08703aa9999b33dd91e847804fd149167a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/filp/whoops/zipball/288a6cf33ce1fc97118b5e04e8c9ab0b59d261fb",
-                "reference": "288a6cf33ce1fc97118b5e04e8c9ab0b59d261fb",
+                "url": "https://api.github.com/repos/filp/whoops/zipball/02574d08703aa9999b33dd91e847804fd149167a",
+                "reference": "02574d08703aa9999b33dd91e847804fd149167a",
                 "shasum": ""
             },
             "require": {
@@ -9572,7 +9572,7 @@
             ],
             "support": {
                 "issues": "https://github.com/filp/whoops/issues",
-                "source": "https://github.com/filp/whoops/tree/2.19.4"
+                "source": "https://github.com/filp/whoops/tree/2.19.5"
             },
             "funding": [
                 {
@@ -9580,7 +9580,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-04T01:02:35+00:00"
+            "time": "2026-12-14T00:10:13+00:00"
         },
         {
             "name": "hamcrest/hamcrest-php",
@@ -10185,16 +10185,16 @@
         },
         {
             "name": "nunomaduro/collision",
-            "version": "v8.9.6",
+            "version": "v8.10.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/nunomaduro/collision.git",
-                "reference": "68806f9257968f23775bee62970cb90925b79d51"
+                "reference": "53f370ed010d1f6f3efabbc7b071ad4d66815e36"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/nunomaduro/collision/zipball/68806f9257968f23775bee62970cb90925b79d51",
-                "reference": "68806f9257968f23775bee62970cb90925b79d51",
+                "url": "https://api.github.com/repos/nunomaduro/collision/zipball/53f370ed010d1f6f3efabbc7b071ad4d66815e36",
+                "reference": "53f370ed010d1f6f3efabbc7b071ad4d66815e36",
                 "shasum": ""
             },
             "require": {
@@ -10277,7 +10277,7 @@
                     "type": "patreon"
                 }
             ],
-            "time": "2026-11-10T17:06:52+00:00"
+            "time": "2026-12-18T18:38:12+00:00"
         },
         {
             "name": "orchestra/sidekick",
