@@ -866,16 +866,7 @@ body {
     --dsr-text-2: var(--ink-soft);
     --dsr-text-3: var(--ink-faint);
     --dsr-radius-panel: var(--r-panel);
-    /* the package derives these from the tokens above on :root, so they are restated to follow the body values */
-    --dsr-filter-radius: var(--r-control);
-    --dsr-filter-bg: var(--panel);
-    --dsr-filter-ink: var(--ink);
-    --dsr-filter-placeholder: var(--ink-faint);
-    --dsr-filter-border: var(--line-strong);
-    --dsr-filter-border-hover: var(--ink-faint);
-    --dsr-filter-border-focus: var(--ink);
-    /* every touch control is 44px (R-52): the filter keeps the package's 44px on touch and under 769px */
-    --dsr-filter-h-touch: 44px;
+    /* Since dot-ui 0.7.0 the in-page filter is the header's search pill (owner, 2026-12-15), so it has no tokens of its own here. */
 }
 
 /*
