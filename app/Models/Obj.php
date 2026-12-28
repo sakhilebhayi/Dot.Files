@@ -80,20 +80,22 @@ class Obj extends Model
     }
 
     /**
-     * Records that are in use: not in the trash themselves and not inside a folder that is (EA-8, review N-1). Trashing a
-     * folder marks only the folder, so everything below it must be excluded through its ancestors.
+     * Everything in the trash and everything below it, whatever the company. Worked out once for the whole question: MariaDB cannot look up the
+     * folders above each single record, and trashing a folder marks only the folder itself.
      */
+    private const TRASHED = '(with recursive trashed (id) as (select id from objects where trashed_at is not null'
+        .' union select below.id from objects below join trashed on below.parent_id = trashed.id) select id from trashed)';
+
+    /** Records that are in use: not in the trash themselves and not inside a folder that is (EA-8, review N-1). */
     public function scopeLive(Builder $query): Builder
     {
-        return $query->whereNull($query->qualifyColumn('trashed_at'))
-            ->whereDoesntHave('ancestors', fn ($a) => $a->withoutGlobalScopes()->whereNotNull('trashed_at'));
+        return $query->whereRaw($query->qualifyColumn('id').' not in '.self::TRASHED);
     }
 
     /** The opposite of live(): in the trash, or inside a folder that is. */
     public function scopeInTrash(Builder $query): Builder
     {
-        return $query->where(fn ($q) => $q->whereNotNull($q->qualifyColumn('trashed_at'))
-            ->orWhereHas('ancestors', fn ($a) => $a->withoutGlobalScopes()->whereNotNull('trashed_at')));
+        return $query->whereRaw($query->qualifyColumn('id').' in '.self::TRASHED);
     }
 
     /** Folder path and name, lower case: "root / contracts / lease 2027.pdf". */

@@ -135,6 +135,10 @@ class AccountIdentityTest extends TestCase
 
     public function test_the_migration_lowers_stored_addresses_and_leaves_case_collisions_for_review(): void
     {
+        if (DB::getDriverName() !== 'sqlite') {
+            $this->markTestSkipped('Two addresses that differ only in capitals cannot be stored on MariaDB, so there is no collision to leave.');
+        }
+
         DB::table('users')->insert([
             ['name' => 'A', 'email' => 'Alpha@Example.test', 'password' => 'x', 'created_at' => now(), 'updated_at' => now()],
             ['name' => 'B', 'email' => 'Dup@Example.test', 'password' => 'x', 'created_at' => now(), 'updated_at' => now()],
