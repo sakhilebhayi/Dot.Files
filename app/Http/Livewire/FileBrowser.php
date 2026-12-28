@@ -15,9 +15,9 @@ use App\Models\User;
 use App\Services\FileShareService;
 use App\Services\FolderTree;
 use App\Support\FolderTemplates;
+use App\Support\TakeTurns;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
@@ -95,7 +95,7 @@ class FileBrowser extends Component
 
         // EA-2: the folder row and its place in the tree are written together or not at all. Only the name is taken
         // from the browser-held state.
-        DB::transaction(function () use ($team, $parent) {
+        TakeTurns::again(function () use ($team, $parent) {
             $object = $team->objects()->make(['parent_id' => $parent->id]);
             $object->objectable()->associate($team->folders()->create(['name' => (string) $this->newFolderState['name']]));
             $object->save();
@@ -389,7 +389,7 @@ class FileBrowser extends Component
 
         $pin = FilePin::where('user_id', auth()->id())->where('file_id', $file->id)->first();
 
-        $pin ? $pin->delete() : FilePin::create(['user_id' => auth()->id(), 'file_id' => $file->id]);
+        $pin ? $pin->delete() : FilePin::createOrFirst(['user_id' => auth()->id(), 'file_id' => $file->id]);
     }
 
     public function deleteObject()
@@ -576,7 +576,7 @@ class FileBrowser extends Component
 
         // EA-2: the file row and its place in the tree are written together; if that fails, the stored content goes.
         try {
-            DB::transaction(function () use ($team, $parent, $upload, $safeName, $path) {
+            TakeTurns::again(function () use ($team, $parent, $upload, $safeName, $path) {
                 $object = $team->objects()->make(['parent_id' => $parent->id]);
                 $object->objectable()->associate(
                     $team->files()->create([

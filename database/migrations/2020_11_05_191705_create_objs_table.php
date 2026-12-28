@@ -30,6 +30,6 @@ class CreateObjsTable extends Migration
      */
     public function down()
     {
-        Schema::dropIfExists('objs');
+        Schema::dropIfExists('objects');
     }
 }

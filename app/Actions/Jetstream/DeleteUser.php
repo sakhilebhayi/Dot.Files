@@ -2,6 +2,7 @@
 
 namespace App\Actions\Jetstream;
 
+use App\Support\TakeTurns;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
@@ -35,13 +36,13 @@ class DeleteUser implements DeletesUsers
      */
     public function delete($user)
     {
-        DB::transaction(function () use ($user) {
+        TakeTurns::on($user, function () use ($user) {
             $this->deleteTeams($user);
             $user->deleteProfilePhoto();
             $user->tokens->each->delete();
             $this->forgetPersonalData($user);
             $user->delete();
-        });
+        }, $user);
     }
 
     /**

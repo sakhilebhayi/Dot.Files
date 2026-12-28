@@ -5,7 +5,7 @@ namespace App\Services\Connect;
 use App\Models\File;
 use App\Models\Obj;
 use App\Models\Team;
-use Illuminate\Support\Facades\DB;
+use App\Support\TakeTurns;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -55,7 +55,8 @@ class PlatformFiling
         Storage::disk('local')->put($path = 'files/'.Str::random(40), $binary);
 
         try {
-            return DB::transaction(function () use ($team, $platform, $name, $binary, $mime, $path, $folder, $userId) {
+            // One at a time in a company, so that several documents at once share the platform's folder.
+            return TakeTurns::on($team, function () use ($team, $platform, $name, $binary, $mime, $path, $folder, $userId) {
                 $file = $team->files()->create([
                     'name' => $name,
                     'size' => strlen($binary),

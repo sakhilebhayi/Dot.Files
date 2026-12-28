@@ -58,9 +58,15 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'strict' => true,
-            'engine' => null,
+            // The application keeps every time in UTC, whatever clock the server keeps.
+            'timezone' => '+00:00',
+            // Each read sees what is saved by then, also after waiting for a turn (App\Support\TakeTurns).
+            'isolation_level' => 'READ COMMITTED',
+            'engine' => 'InnoDB',
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 (PHP_VERSION_ID >= 80500 ? Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA) => env('MYSQL_ATTR_SSL_CA'),
+                // An update answers how many rows it found, as on SQLite, not how many it made different.
+                (PHP_VERSION_ID >= 80500 ? Mysql::ATTR_FOUND_ROWS : PDO::MYSQL_ATTR_FOUND_ROWS) => true,
             ]) : [],
         ],
 

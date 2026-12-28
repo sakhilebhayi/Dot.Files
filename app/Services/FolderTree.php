@@ -5,7 +5,7 @@ namespace App\Services;
 use App\Models\Folder;
 use App\Models\Obj;
 use App\Models\Team;
-use Illuminate\Support\Facades\DB;
+use App\Support\TakeTurns;
 
 /**
  * Lays down a folder template (App\Support\FolderTemplates) inside one live folder of one company, in one transaction.
@@ -21,7 +21,7 @@ final class FolderTree
      */
     public function make(Team $team, Obj $parent, array $folders): array
     {
-        return DB::transaction(function () use ($team, $parent, $folders): array {
+        return TakeTurns::on($team, function () use ($team, $parent, $folders): array {
             $counts = ['created' => 0, 'reused' => 0];
 
             foreach ($folders as $folder) {
@@ -76,7 +76,9 @@ final class FolderTree
             ->whereNull('trashed_at')
             ->whereIn('objectable_id', Folder::withoutGlobalScopes()->where('team_id', $team->id)->whereRaw('lower(name) = ?', [mb_strtolower($name)])->select('id'))
             ->orderBy('id')
-            ->first();
+            ->get()
+            // MariaDB finds "Resumé" for "Resume"; those are two folders.
+            ->first(fn (Obj $o) => mb_strtolower((string) $o->objectable()->withoutGlobalScopes()->first()?->name) === mb_strtolower($name));
     }
 
     /** @param  array{created: int, reused: int}  $counts */

@@ -6,7 +6,7 @@ use App\Models\FileShare;
 use App\Models\Team;
 use App\Models\User;
 use App\Services\FileShareService;
-use Illuminate\Support\Facades\DB;
+use App\Support\TakeTurns;
 use Illuminate\Support\Facades\Log;
 use Laravel\Jetstream\Jetstream;
 
@@ -36,14 +36,14 @@ class ApplyMembershipChange
             return;
         }
 
-        DB::transaction(function () use ($team, $change) {
+        TakeTurns::on($team, function () use ($team, $change) {
             match ($change['event']) {
                 'member.removed' => $this->remove($team, $this->person($change)),
                 'member.role_changed' => $this->changeRole($team, $this->person($change), (string) ($change['role'] ?? '')),
                 'team.deleted' => $this->unlink($team),
                 default => null,
             };
-        });
+        }, $team);
     }
 
     /**
