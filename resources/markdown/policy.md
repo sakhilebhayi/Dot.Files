@@ -1,12 +1,12 @@
-_Last updated: 30 November 2026_
+_Last updated: 29 December 2026_
 
-This Privacy Policy explains how **BluePin Inc** ("BluePin", "we", "us", "our"), the company responsible for Dot.Files, collects, uses, stores and shares personal information when you use Dot.Files and the wider Dot Ecosystem it connects to. It is written to align with South Africa's **Protection of Personal Information Act 4 of 2013 ("POPIA")**.
+This Privacy Policy explains how **BluePin Media, trading as BluPin Inc** ("BluPin", "we", "us", "our"), the company responsible for Dot.Files, collects, uses, stores and shares personal information when you use Dot.Files and the wider Dot Ecosystem it connects to. It is written to align with South Africa's **Protection of Personal Information Act 4 of 2013 ("POPIA")**.
 
 Dot.Files is a filing room for businesses. The documents in it belong to the company that files them; this policy is about the personal information Dot.Files handles while it keeps them.
 
 ## 1. Who we are
 
-BluePin Inc is the responsible party for the personal information Dot.Files processes. Our Information Officer can be reached at [privacy@infodot.co.za](mailto:privacy@infodot.co.za) for any question, request or concern about your personal information.
+BluePin Media is the responsible party for the personal information Dot.Files processes. Our Information Officer can be reached at [privacy@infodot.co.za](mailto:privacy@infodot.co.za) for any question, request or concern about your personal information.
 
 ## 2. What we collect
 
@@ -45,7 +45,7 @@ Other Dot platforms your company uses may store documents in Dot.Files on the co
 - **Your company.** People in a company can see that company's documents. No other company can see them or their names.
 - **People outside your company.** Only someone a document has been shared with, by verified email address, for a limited time and as long as the share is not revoked. A member may ask for a share; nothing is shared until an owner or administrator approves it.
 - **Owners and administrators** can see who a document is shared with, the sharing trail, and the activity-review notes for their company.
-- **Platform operators** (BluePin staff) review requests to delete a company or many items at once, and see the names of the items in those requests.
+- **Platform operators** (BluPin staff) review requests to delete a company or many items at once, and see the names of the items in those requests.
 
 ## 6. Emails we send
 
