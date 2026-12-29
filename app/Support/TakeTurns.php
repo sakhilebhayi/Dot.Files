@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Changes to the same thing, one after the other. MariaDB lets two people change one file or folder at the same moment, so whoever reads, decides
+ * Changes to the same thing, one after the other. Two people can change one file or folder at the same moment, so whoever reads, decides
  * and then writes has to hold the file (or the company, for its folders) first.
  *
  * When two changes block each other the database undoes one of them, and that one starts again. A changed model still holds the values of the try
