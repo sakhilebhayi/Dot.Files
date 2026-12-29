@@ -89,7 +89,7 @@ jobs:
           mkdir -p storage/backups && chmod 700 storage/backups
           SNAP="storage/backups/pre-deploy-$(date -u +%Y%m%d-%H%M%S)-${SHA:0:7}.sqlite"
           # On MariaDB the copy is made with the server's own dump tool, read back to the end and checked for every table.
-          if grep -qE '^DB_CONNECTION="?(mysql|mariadb)"?[[:space:]]*$' .env; then
+          if grep -qE "^DB_CONNECTION=[\"']?(mysql|mariadb)[\"']?[[:space:]]*\$" .env; then
             SNAP="${SNAP%.sqlite}.sql.gz"
             if ! git show "$SHA:scripts/deploy/mariadb-copy.php" | DEPLOY_PATH="$PWD" OUT="$PWD/$SNAP" $PHP > /dev/null; then
               echo "::error::the pre-deploy database copy failed; nothing was deployed."
