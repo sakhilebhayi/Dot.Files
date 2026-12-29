@@ -7,6 +7,7 @@ use App\Models\FileShare;
 use App\Models\Team;
 use App\Models\User;
 use App\Notifications\FilesActivity;
+use App\Support\TakeTurns;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -50,14 +51,8 @@ class FileShareService
         $days = max(1, min($days, FileShare::MAX_DAYS));
         $permission = $this->normalisedPermission($permission);
 
-        // EA-2: renewing a live share for the same person adds no one, so the cap does not stand in its way.
-        $renewing = FileShare::where('file_id', $file->id)->where('email', $email)->active()->exists();
-
-        if (! $renewing && FileShare::where('file_id', $file->id)->active()->count() >= FileShare::MAX_ACTIVE_PER_FILE) {
-            throw ValidationException::withMessages(['email' => 'This file is already shared with the most people allowed. Revoke one first.']);
-        }
-
-        return DB::transaction(function () use ($by, $file, $email, $days, $permission) {
+        // Shares of one file are given one at a time, so the limit and "one live share per person" also hold when several people share at once.
+        return TakeTurns::on($file, function () use ($by, $file, $email, $days, $permission) {
             // One live share per person and file: sharing again renews it instead of stacking,
             // and the sharer's latest permission choice is the one that holds.
             $share = FileShare::where('file_id', $file->id)->where('email', $email)->active()->first();
@@ -67,6 +62,11 @@ class FileShareService
                 $this->record($file, $share, 'renewed', $by->email, $email);
 
                 return $share;
+            }
+
+            // EA-2: renewing a live share (above) adds no one, so the cap does not stand in its way.
+            if (FileShare::where('file_id', $file->id)->active()->count() >= FileShare::MAX_ACTIVE_PER_FILE) {
+                throw ValidationException::withMessages(['email' => 'This file is already shared with the most people allowed. Revoke one first.']);
             }
 
             // A member's pending request for the same person becomes the share itself: the
@@ -100,11 +100,11 @@ class FileShareService
         $days = max(1, min($days, FileShare::MAX_DAYS));
         $permission = $this->normalisedPermission($permission);
 
-        if (FileShare::where('file_id', $file->id)->where('email', $email)->active()->exists()) {
-            throw ValidationException::withMessages(['email' => 'That person already has access to this file.']);
-        }
+        $share = TakeTurns::on($file, function () use ($by, $file, $email, $days, $permission) {
+            if (FileShare::where('file_id', $file->id)->where('email', $email)->active()->exists()) {
+                throw ValidationException::withMessages(['email' => 'That person already has access to this file.']);
+            }
 
-        return DB::transaction(function () use ($by, $file, $email, $days, $permission) {
             // One open request per person and file: asking again just updates the terms.
             $share = FileShare::where('file_id', $file->id)->where('email', $email)->pending()->first();
 
@@ -125,7 +125,11 @@ class FileShareService
             ]);
             $this->record($file, $share, 'requested', $by->email, $email);
 
-            // EA-3: the people who can decide hear about it (bell and email), the asker excepted.
+            return $share;
+        });
+
+        // EA-3: the people who can decide hear about a new request (bell and email), the asker excepted. Once it is saved, so nobody hears twice.
+        if ($share->wasRecentlyCreated) {
             $team = $file->team()->withoutGlobalScopes()->first();
             app(Notifier::class)->send(
                 $this->deciders($team)->reject(fn (User $u) => $u->is($by)),
@@ -137,9 +141,9 @@ class FileShareService
                     'Review the request',
                 ),
             );
+        }
 
-            return $share;
-        });
+        return $share;
     }
 
     /** An owner or administrator turns a member's request into access. */
@@ -150,18 +154,20 @@ class FileShareService
         abort_unless($file !== null && $this->canShare($by, $file), 403);
         abort_unless($share->status === 'pending' && $share->revoked_at === null, 404);
 
-        if (FileShare::where('file_id', $file->id)->active()->count() >= FileShare::MAX_ACTIVE_PER_FILE) {
-            throw ValidationException::withMessages(['share' => 'This file is already shared with the most people allowed. Revoke one first.']);
-        }
-
         // The access window starts at the approval, for the days the requester asked for. EA-2: the decision is taken
         // only if the request is still pending at the moment of writing, so an approve and a decline cannot both win.
-        $decided = FileShare::whereKey($share->id)->where('status', 'pending')->whereNull('revoked_at')->update([
-            'status' => 'active',
-            'decided_by' => $by->id,
-            'decided_at' => now(),
-            'expires_at' => now()->addDays($share->requestedDays()),
-        ]);
+        $decided = TakeTurns::on($file, function () use ($by, $file, $share): int {
+            if (FileShare::where('file_id', $file->id)->active()->count() >= FileShare::MAX_ACTIVE_PER_FILE) {
+                throw ValidationException::withMessages(['share' => 'This file is already shared with the most people allowed. Revoke one first.']);
+            }
+
+            return FileShare::whereKey($share->id)->where('status', 'pending')->whereNull('revoked_at')->update([
+                'status' => 'active',
+                'decided_by' => $by->id,
+                'decided_at' => now(),
+                'expires_at' => now()->addDays($share->requestedDays()),
+            ]);
+        });
 
         abort_unless($decided === 1, 404);
         $share->refresh();
@@ -290,11 +296,10 @@ class FileShareService
 
     public function opened(User $user, FileShare $share, string $event = 'opened'): void
     {
-        $share->forceFill([
-            'first_opened_at' => $share->first_opened_at ?? now(),
-            'last_opened_at' => now(),
-            'open_count' => $share->open_count + 1,
-        ])->save();
+        // Counted by the database, so two openings at once are two.
+        FileShare::whereKey($share->id)->whereNull('first_opened_at')->update(['first_opened_at' => now()]);
+        FileShare::whereKey($share->id)->increment('open_count', 1, ['last_opened_at' => now()]);
+        $share->refresh();
 
         if ($file = $share->file) {
             $this->record($file, $share, $event, $user->email, $share->email);
