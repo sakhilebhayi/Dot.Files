@@ -5,9 +5,9 @@ namespace App\Services;
 use App\Exceptions\VersionConflictException;
 use App\Models\File;
 use App\Models\FileVersion;
+use App\Support\TakeTurns;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -85,7 +85,7 @@ class FileVersions
         $checksum = (string) hash_file('sha256', $full);
 
         try {
-            $version = DB::transaction(fn () => $this->recordVersion($file, $path, $size, $checksum, $mime, $userId, $platform, $action, $newName, $expectedBase));
+            $version = TakeTurns::on($file, fn () => $this->recordVersion($file, $path, $size, $checksum, $mime, $userId, $platform, $action, $newName, $expectedBase), $file);
         } catch (UniqueConstraintViolationException) {
             // Another save took this version number between our read and our write: report it as the conflict it is.
             Storage::disk('local')->delete($path);
@@ -109,9 +109,7 @@ class FileVersions
 
     private function recordVersion(File $file, string $path, int $size, string $checksum, ?string $mime, ?int $userId, ?string $platform, string $action, ?string $newName, ?int $expectedBase): FileVersion
     {
-        // Hold the file row for the rest of this transaction, so two saves are numbered one after the other.
-        File::withoutGlobalScopes()->whereKey($file->id)->lockForUpdate()->first();
-
+        // The caller holds the file's turn, so two saves are numbered one after the other.
         // The trail itself is the authority on numbering — never an in-memory attribute.
         $next = ((int) FileVersion::where('file_id', $file->id)->max('version')) + 1;
 
