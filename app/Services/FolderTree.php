@@ -76,7 +76,9 @@ final class FolderTree
             ->whereNull('trashed_at')
             ->whereIn('objectable_id', Folder::withoutGlobalScopes()->where('team_id', $team->id)->whereRaw('lower(name) = ?', [mb_strtolower($name)])->select('id'))
             ->orderBy('id')
-            ->first();
+            ->get()
+            // MariaDB finds "Resumé" for "Resume"; those are two folders.
+            ->first(fn (Obj $o) => mb_strtolower((string) $o->objectable()->withoutGlobalScopes()->first()?->name) === mb_strtolower($name));
     }
 
     /** @param  array{created: int, reused: int}  $counts */

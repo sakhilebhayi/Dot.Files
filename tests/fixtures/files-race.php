@@ -86,10 +86,10 @@ $say = function (string $what, int $round, bool $ok, array $said, string $found,
 };
 
 for ($round = 1; $round <= 3; $round++) {
-    $owner = User::factory()->create();
+    $owner = User::factory()->create(['email' => 'race-'.str()->uuid().'@example.test']);
     $team = Team::forceCreate(['user_id' => $owner->id, 'name' => 'Race', 'personal_team' => false]);
     $owner->forceFill(['current_team_id' => $team->id])->save();
-    $member = User::factory()->create();
+    $member = User::factory()->create(['email' => 'race-'.str()->uuid().'@example.test']);
     $team->users()->attach($member, ['role' => 'viewer']);
     Auth::setUser($owner->fresh());
     Storage::disk('local')->put($path = 'files/race-'.uniqid(), 'first');
@@ -138,7 +138,7 @@ for ($round = 1; $round <= 3; $round++) {
     $found = DB::table('folders')->where('team_id', $team->id)->count() - $before;
     $say('the same folders made by six', $round, $found === 3, $said, "{$found} folders");
 
-    $people = array_map(fn () => User::factory()->create()->id, range(0, 5));
+    $people = array_map(fn () => User::factory()->create(['email' => 'race-'.str()->uuid().'@example.test'])->id, range(0, 5));
     $uuid = (string) str()->uuid();
     $said = six('company', $ids + ['people' => $people, 'uuid' => $uuid]);
     $new = DB::table('teams')->where('infodot_team_uuid', $uuid)->get();

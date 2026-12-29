@@ -5,10 +5,12 @@ namespace Tests\Feature;
 use App\Actions\Ecosystem\ProvisionUserFromInfoDot;
 use App\Models\File;
 use App\Models\FileShare;
+use App\Models\Obj;
 use App\Models\Team;
 use App\Models\User;
 use App\Services\Connect\PlatformFiling;
 use App\Services\FileShareService;
+use App\Services\FolderTree;
 use App\Support\TakeTurns;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
@@ -77,6 +79,16 @@ class SameMomentTest extends TestCase
         $this->assertTrue($made->is(app(ProvisionUserFromInfoDot::class)->create('new@example.test', 'New Person', $uuid)));
         // The same address with another InfoDot identity is not the same person.
         $this->assertThrows(fn () => app(ProvisionUserFromInfoDot::class)->create('new@example.test', 'Someone', '22222222-2222-4222-8222-222222222222'));
+    }
+
+    public function test_a_name_with_an_accent_is_another_folder(): void
+    {
+        $root = Obj::withoutGlobalScopes()->where('team_id', $this->company->id)->whereNull('parent_id')->firstOrFail();
+        app(FolderTree::class)->make($this->company, $root, [['name' => 'Résumés', 'children' => []]]);
+
+        $made = app(FolderTree::class)->make($this->company, $root, [['name' => 'Resumes', 'children' => []], ['name' => 'résumés', 'children' => []]]);
+
+        $this->assertSame(['created' => 1, 'reused' => 1], $made);
     }
 
     /** On a database of its own: inside another transaction, as every other test here is, nothing is tried again. */

@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -36,6 +37,13 @@ return new class extends Migration
 
     public function down(): void
     {
+        // MariaDB keeps an index behind every reference, and here it is one of those that go.
+        if (DB::getDriverName() !== 'sqlite') {
+            foreach (['objects', 'files', 'folders'] as $name) {
+                Schema::table($name, fn (Blueprint $table) => $table->index('team_id', $name.'_team_id_foreign'));
+            }
+        }
+
         Schema::table('objects', function (Blueprint $table) {
             $table->dropUnique('objects_uuid_unique');
             $table->dropIndex('objects_team_parent_trash_index');

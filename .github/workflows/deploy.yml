@@ -88,7 +88,14 @@ jobs:
           # even mid-write), private to the account, the newest 5 kept. If it cannot be taken, nothing is deployed.
           mkdir -p storage/backups && chmod 700 storage/backups
           SNAP="storage/backups/pre-deploy-$(date -u +%Y%m%d-%H%M%S)-${SHA:0:7}.sqlite"
-          if ! $PHP -r '
+          # On MariaDB the copy is made with the server's own dump tool, read back to the end and checked for every table.
+          if grep -qE "^DB_CONNECTION=[\"']?(mysql|mariadb)[\"']?[[:space:]]*\$" .env; then
+            SNAP="${SNAP%.sqlite}.sql.gz"
+            if ! git show "$SHA:scripts/deploy/mariadb-copy.php" | DEPLOY_PATH="$PWD" OUT="$PWD/$SNAP" $PHP > /dev/null; then
+              echo "::error::the pre-deploy database copy failed; nothing was deployed."
+              $PHP artisan up || true; exit 1
+            fi
+          elif ! $PHP -r '
               $env = (string) @file_get_contents(".env");
               $get = fn ($k) => preg_match("/^".$k."=(.*)$/m", $env, $m) ? trim($m[1], " \"\x27\r") : "";
               if (($c = $get("DB_CONNECTION")) !== "" && $c !== "sqlite") { fwrite(STDERR, "not sqlite\n"); exit(2); }
@@ -102,7 +109,7 @@ jobs:
             rm -f "$SNAP"; $PHP artisan up || true; exit 1
           fi
           chmod 600 "$SNAP"
-          ls -1t storage/backups/pre-deploy-*.sqlite | tail -n +6 | xargs -r rm -f
+          { ls -1t storage/backups/pre-deploy-*.sqlite storage/backups/pre-deploy-*.sql.gz 2>/dev/null || true; } | tail -n +6 | xargs -r rm -f
           echo "== database snapshot: $(basename "$SNAP") ($(wc -c < "$SNAP" | tr -d ' ') bytes)"
 
           git reset --hard "$SHA"

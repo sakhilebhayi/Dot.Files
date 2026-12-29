@@ -9,10 +9,10 @@ use App\Models\TeamDeletionRequest;
 use App\Models\User;
 use App\Notifications\FilesActivity;
 use App\Services\Notifier;
+use App\Support\TakeTurns;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class DeletionModerationController extends Controller
@@ -34,7 +34,7 @@ class DeletionModerationController extends Controller
         $teamName = (string) $teamDeletionRequest->team?->name;
 
         // EA-8: decided once. The claim and the deletion commit together; a second approval finds nothing pending.
-        $approved = DB::transaction(function () use ($teamDeletionRequest, $deleter) {
+        $approved = TakeTurns::again(function () use ($teamDeletionRequest, $deleter) {
             if (! $this->claim(TeamDeletionRequest::class, $teamDeletionRequest->id, ['status' => 'approved'])) {
                 return false;
             }
@@ -91,7 +91,7 @@ class DeletionModerationController extends Controller
         // EA-2: approval moves the items to the company's trash, the same 30-day hold as every other deletion, and the
         // purge removes them for good. The decision is recorded only if the request is still pending at that moment,
         // so approving twice (or approving and rejecting at once) cannot both take effect.
-        $approved = DB::transaction(function () use ($bulkDeletionRequest) {
+        $approved = TakeTurns::again(function () use ($bulkDeletionRequest) {
             $claimed = BulkDeletionRequest::whereKey($bulkDeletionRequest->id)->where('status', 'pending')->update([
                 'status' => 'approved',
                 'reviewed_by' => auth()->id(),
