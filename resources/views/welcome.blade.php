@@ -5,6 +5,12 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Dot.Files: your company's filing room</title>
         <meta name="description" content="One secure place for your company's files. Upload, organise, find and preview them, keep every version, and share with approval.">
+        <meta property="og:type" content="website">
+        <meta property="og:site_name" content="Dot.Files">
+        <meta property="og:title" content="Dot.Files: your company's filing room">
+        <meta property="og:description" content="One secure place for your company's files. Upload, organise, find and preview them, keep every version, and share with approval.">
+        <meta property="og:url" content="{{ url('/') }}">
+        @include('partials.share-image')
 
         <!-- Favicon -->
         <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon-32x32.png') }}">
